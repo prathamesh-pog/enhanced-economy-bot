@@ -1,14 +1,14 @@
 """Database management with connection pooling and migrations."""
 
 import logging
-from typing import Optional, AsyncGenerator
+from typing import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from src.core.config import DatabaseConfig
-from src.models.user import Base, User, Transaction, GamblingStats
+from src.models.user import Base, User, Transaction
 
 
 class DatabaseManager:
@@ -43,7 +43,7 @@ class DatabaseManager:
 
             self.logger.info("✅ Database initialized successfully")
 
-        except Exception as e:
+        except Exception:
             self.logger.exception("❌ Database initialization failed")
             raise
 
@@ -81,7 +81,7 @@ class DatabaseManager:
                               transaction_type: str,
                               amount: int,
                               currency: str,
-                              description: str = None) -> None:
+                              description: str | None = None) -> None:
         """Add transaction record."""
         async with self.get_session() as session:
             transaction = Transaction(user_id=user_id,

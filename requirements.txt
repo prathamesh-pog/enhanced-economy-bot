@@ -27,3 +27,5 @@ pytest>=7.4.0
 pytest-asyncio>=0.21.0
 tarsafe
 pydantic-settings
+sqlalchemy[asyncio]
+sqlalchemy[asyncio]
