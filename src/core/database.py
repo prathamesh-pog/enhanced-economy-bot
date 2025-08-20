@@ -29,15 +29,13 @@ class DatabaseManager:
                 echo=self.config.echo,
                 pool_pre_ping=True,
                 poolclass=StaticPool if "sqlite" in self.config.url else None,
-                connect_args={"check_same_thread": False} if "sqlite" in self.config.url else {}
-            )
+                connect_args={"check_same_thread": False}
+                if "sqlite" in self.config.url else {})
 
             # Create session factory
-            self.session_factory = async_sessionmaker(
-                self.engine,
-                class_=AsyncSession,
-                expire_on_commit=False
-            )
+            self.session_factory = async_sessionmaker(self.engine,
+                                                      class_=AsyncSession,
+                                                      expire_on_commit=False)
 
             # Create tables
             async with self.engine.begin() as conn:
@@ -78,17 +76,19 @@ class DatabaseManager:
         async with self.get_session() as session:
             session.add(user)
 
-    async def add_transaction(self, user_id: int, transaction_type: str, 
-                            amount: int, currency: str, description: str = None) -> None:
+    async def add_transaction(self,
+                              user_id: int,
+                              transaction_type: str,
+                              amount: int,
+                              currency: str,
+                              description: str = None) -> None:
         """Add transaction record."""
         async with self.get_session() as session:
-            transaction = Transaction(
-                user_id=user_id,
-                transaction_type=transaction_type,
-                amount=amount,
-                currency=currency,
-                description=description
-            )
+            transaction = Transaction(user_id=user_id,
+                                      transaction_type=transaction_type,
+                                      amount=amount,
+                                      currency=currency,
+                                      description=description)
             session.add(transaction)
 
     async def close(self) -> None:
