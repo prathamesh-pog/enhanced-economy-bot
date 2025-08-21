@@ -121,6 +121,82 @@ class BackgroundTasks:
         except Exception as e:
             logger.error(f"❌ Monthly conversion failed: {e}")
 
+    @tasks.loop(minutes=15)
+    async def revert_expired_nicknames(self):
+        """Revert expired name changes."""
+        try:
+            expired_changes = await self.db.get_expired_name_changes()
+
+            for target_id, original_nick, guild_id in expired_changes:
+                try:
+                    guild = self.bot.get_guild(int(guild_id))
+                    if not guild:
+                        continue
+
+                    member = guild.get_member(int(target_id))
+                    if not member:
+                        continue
+
+                    # Revert nickname
+                    await member.edit(nick=original_nick, reason="Name change card expired")
+                    await self.db.remove_name_change_record(target_id, guild_id)
+
+                    logger.info(f"🔄 Reverted nickname for {member.display_name} in {guild.name}")
+
+                except Exception as e:
+                    logger.error(f"❌ Failed to revert nickname for {target_id}: {e}")
+
+        except Exception as e:
+            logger.error(f"❌ Nickname revert task failed: {e}")
+
+    @tasks.loop(hours=1)
+    async def remove_expired_temp_admins(self):
+        """Remove expired temporary admin roles."""
+        try:
+            expired_admins = await self.db.get_expired_temp_admins()
+
+            for user_id, guild_id in expired_admins:
+                try:
+                    guild = self.bot.get_guild(int(guild_id))
+                    if not guild:
+                        continue
+
+                    member = guild.get_member(int(user_id))
+                    if not member:
+                        continue
+
+                    # Remove temp admin role
+                    temp_admin_role = guild.get_role(1393927331101544539)  # Replace with actual
+                    if temp_admin_role and temp_admin_role in member.roles:
+                        await member.remove_roles(temp_admin_role, reason="Temporary admin expired")
+
+                    await self.db.remove_temp_admin(user_id)
+                    logger.info(f"🔄 Removed expired temp admin from {member.display_name}")
+
+                except Exception as e:
+                    logger.error(f"❌ Failed to remove temp admin for {user_id}: {e}")
+
+        except Exception as e:
+            logger.error(f"❌ Temp admin cleanup task failed: {e}")
+
+    def start_all_tasks(self):
+        """Start all background tasks."""
+        self.auto_backup_task.start()
+        self.cleanup_expired_items.start()
+        self.monthly_conversion_check.start()
+        self.health_monitor.start()
+        self.revert_expired_nicknames.start()  # NEW
+        self.remove_expired_temp_admins.start()  # NEW
+        logger.info("✅ All background tasks started")
+
+    @revert_expired_nicknames.before_loop
+    async def before_nickname_revert(self):
+        await self.bot.wait_until_ready()
+
+    @remove_expired_temp_admins.before_loop
+    async def before_admin_cleanup(self):
+        await self.bot.wait_until_ready()
+
     @tasks.loop(minutes=5)
     async def health_monitor(self):
         """Monitor bot health and performance."""

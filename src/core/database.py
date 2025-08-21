@@ -1,7 +1,7 @@
 """Database management with connection pooling and migrations."""
 
 import logging
-from typing import Optional, AsyncGenerator, List, Dict, Any
+from typing import Optional, AsyncGenerator, List, Dict, Any, Tuple
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 
@@ -45,6 +45,19 @@ class DatabaseManager:
             # Create tables including additional tables
             async with self.engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+
+                # Create monthly_stats table for gambling
+                await conn.execute(text('''
+                    CREATE TABLE IF NOT EXISTS monthly_stats (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        user_id INTEGER NOT NULL,
+                        month TEXT NOT NULL,
+                        wins INTEGER DEFAULT 0,
+                        losses INTEGER DEFAULT 0,
+                        games_played INTEGER DEFAULT 0,
+                        UNIQUE(user_id, month)
+                    )
+                '''))
 
                 # Create additional tables for shop functionality
                 await conn.execute(text('''
@@ -184,7 +197,8 @@ class DatabaseManager:
             self.logger.error(f"❌ Error adding temp admin: {e}")
             return False
 
-    async def get_expired_temp_admins(self) -> List[tuple]:
+    # FIXED: Proper return type and casting
+    async def get_expired_temp_admins(self) -> List[Tuple[int, int]]:
         """Get all expired temporary admin records."""
         try:
             async with self.get_session() as session:
@@ -192,9 +206,11 @@ class DatabaseManager:
                     text('SELECT user_id, guild_id FROM temp_admins WHERE expires_at < :now'),
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
-                return result.fetchall()
-        except Exception:
-            return []
+                rows = result.fetchall()
+                return [(int(row[0]), int(row[11])) for row in rows]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting expired temp admins: {e}")
+            return []  # Return empty list on error
 
     async def remove_temp_admin(self, user_id: int) -> bool:
         """Remove temporary admin record."""
@@ -232,6 +248,7 @@ class DatabaseManager:
             return False
 
     # ===== LEADERBOARD FUNCTIONS =====
+    # FIXED: Proper return type and return on all code paths
     async def get_leaderboard(self, field: str = 'balance', limit: int = 10) -> List[Dict[str, Any]]:
         """Get leaderboard data."""
         try:
@@ -241,11 +258,15 @@ class DatabaseManager:
                         text(f'SELECT id, {field} FROM users ORDER BY {field} DESC LIMIT :limit'),
                         {'limit': limit}
                     )
-                    return [{'user_id': str(row[0]), field: row[15]} for row in result.fetchall()]
+                    rows = result.fetchall()
+                    return [{'user_id': str(row[0]), field: row[11]} for row in rows]
+                else:
+                    return []  # Invalid field
         except Exception as e:
             self.logger.error(f"❌ Error getting leaderboard: {e}")
-            return []
+            return []  # Return empty list on error
 
+    # FIXED: Proper return type and casting
     async def get_monthly_gambling_stats(self, month: Optional[str] = None, order_by: str = 'losses', limit: int = 10) -> List[Dict[str, Any]]:
         """Get monthly gambling statistics leaderboard."""
         if not month:
@@ -257,11 +278,12 @@ class DatabaseManager:
                     text(f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {order_by} DESC LIMIT :limit'),
                     {'month': month, 'limit': limit}
                 )
-                return [{'user_id': str(row[0]), 'wins': row[15], 'losses': row[16], 'games_played': row[17]} 
-                        for row in result.fetchall()]
+                rows = result.fetchall()
+                return [{'user_id': str(row[0]), 'wins': row[11], 'losses': row[12], 'games_played': row[13]} 
+                        for row in rows]
         except Exception as e:
             self.logger.error(f"❌ Error getting gambling stats: {e}")
-            return []
+            return []  # Return empty list on error
 
     # ===== NAME CHANGE FUNCTIONS =====
     async def add_name_change_card(self, owner_id: int, target_id: int, original_nick: str, new_nick: str, expires_at: str, guild_id: int) -> bool:
@@ -280,7 +302,8 @@ class DatabaseManager:
             self.logger.error(f"❌ Error adding name change card: {e}")
             return False
 
-    async def get_expired_name_changes(self) -> List[tuple]:
+    # FIXED: Proper return type and casting
+    async def get_expired_name_changes(self) -> List[Tuple[int, str, int]]:
         """Get all expired name change records."""
         try:
             async with self.get_session() as session:
@@ -288,9 +311,11 @@ class DatabaseManager:
                     text('SELECT target_id, original_nickname, guild_id FROM name_change_cards WHERE expires_at < :now'),
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
-                return result.fetchall()
-        except Exception:
-            return []
+                rows = result.fetchall()
+                return [(int(row[0]), str(row[11]), int(row[12])) for row in rows]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting expired name changes: {e}")
+            return []  # Return empty list on error
 
     async def remove_name_change_record(self, target_id: int, guild_id: int) -> bool:
         """Remove name change record after revert."""

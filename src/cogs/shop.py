@@ -165,6 +165,103 @@ class ShopCog(commands.Cog):
             )
             await ctx.send(embed=embed)
 
+    @commands.command(name='usename')
+    @commands.cooldown(1, 300, commands.BucketType.user)  # 5 min cooldown
+    @commands.guild_only()
+    async def use_name_change(self, ctx: commands.Context, member: discord.Member, *, nickname: str) -> None:
+        """Use name change card on another member (24h duration)."""
+        if not isinstance(ctx.author, discord.Member):
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
+        # Validate nickname
+        if len(nickname) > 32:
+            await ctx.send("❌ Nickname too long (max 32 characters).", delete_after=10)
+            return
+
+        if not nickname.replace(' ', '').replace('-', '').replace('_', '').isalnum():
+            await ctx.send("❌ Nickname contains invalid characters.", delete_after=10)
+            return
+
+        # Check if user has name change cards (implement inventory system if needed)
+        # For now, assume they have cards if they can afford them
+
+        original_nick = member.nick if member.nick else member.name
+
+        try:
+            # Change nickname
+            await member.edit(nick=nickname, reason=f"Name change card used by {ctx.author}")
+
+            # Record change for auto-revert
+            expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
+            await self.bot.db.add_name_change_card(
+                ctx.author.id, member.id, original_nick, nickname, expires_at, ctx.guild.id
+            )
+
+            embed = discord.Embed(
+                title="🃏 **NAME CHANGE CARD ACTIVATED**",
+                description="``````",
+                color=0xFF1493
+            )
+
+            embed.add_field(name="🎯 **Target**", value=member.mention, inline=True)
+            embed.add_field(name="🔄 **New Name**", value=f"`{nickname}`", inline=True)
+            embed.add_field(name="⏰ **Duration**", value="24 hours", inline=True)
+            embed.add_field(name="🔙 **Original**", value=f"`{original_nick}`", inline=True)
+
+            embed.set_footer(text="🃏 Name will automatically revert after 24 hours")
+            await ctx.send(embed=embed)
+
+        except discord.Forbidden:
+            embed = discord.Embed(
+                title="🚫 **PERMISSION DENIED**",
+                description="``````",
+                color=0xFF0000
+            )
+            await ctx.send(embed=embed)
+
+    def _handle_temp_admin_purchase(self, ctx, user_data):
+        """Handle temporary admin role purchase."""
+        try:
+            # Get temp admin role
+            temp_admin_role = ctx.guild.get_role(1393927331101544539)  # Replace with actual role ID
+            if not temp_admin_role:
+                return False, "Temp admin role not found"
+
+            # Grant role
+            asyncio.create_task(ctx.author.add_roles(temp_admin_role, reason="Temporary admin purchased"))
+
+            # Record expiration
+            expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
+            asyncio.create_task(self.bot.db.add_temp_admin(ctx.author.id, expires_at, ctx.guild.id))
+
+            return True, "Temporary admin role granted for 1 hour"
+
+        except Exception as e:
+            return False, f"Error granting temp admin: {e}"
+
+    def _handle_hmw_role_purchase(self, ctx, user_data):
+        """Handle HMW role purchase."""
+        try:
+            hmw_role = ctx.guild.get_role(1393927051685400790)  # Replace with actual role ID
+            if not hmw_role:
+                return False, "HMW role not found"
+
+            asyncio.create_task(ctx.author.add_roles(hmw_role, reason="HMW role purchased"))
+            return True, "HMW role granted permanently"
+
+        except Exception as e:
+            return False, f"Error granting HMW role: {e}"
+
+    def _handle_nickname_lock_purchase(self, ctx, user_data):
+        """Handle nickname lock purchase."""
+        try:
+            asyncio.create_task(self.bot.db.add_nickname_lock(ctx.author.id))
+            return True, "Nickname lock activated - your name is now protected"
+
+        except Exception as e:
+            return False, f"Error activating nickname lock: {e}"
+
 
 async def setup(bot):
     await bot.add_cog(ShopCog(bot))

@@ -4,9 +4,7 @@ import asyncio
 import logging
 from datetime import datetime, timezone
 from typing import Dict, Any, Optional
-
 from src.core.database import DatabaseManager
-
 
 class HealthService:
     """Monitors bot health and performs automatic recovery."""

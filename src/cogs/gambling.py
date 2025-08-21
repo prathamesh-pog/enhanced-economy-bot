@@ -3,7 +3,6 @@
 import random
 from datetime import datetime, timezone
 from typing import Optional
-
 import discord
 from discord.ext import commands
 
@@ -62,10 +61,12 @@ class GamblingCog(commands.Cog):
         old_sp = user_data.spirit_points
         if won:
             user_data.spirit_points = user_data.spirit_points + bet
-            await self.db.update_gambling_stats(str(ctx.author.id), wins=bet)
+            # FIXED: Pass int instead of str
+            await self.db.update_gambling_stats(ctx.author.id, wins=bet)
         else:
             user_data.spirit_points = user_data.spirit_points - bet
-            await self.db.update_gambling_stats(str(ctx.author.id), losses=bet)
+            # FIXED: Pass int instead of str
+            await self.db.update_gambling_stats(ctx.author.id, losses=bet)
 
         await self.db.update_user(user_data)
 
@@ -78,6 +79,7 @@ class GamblingCog(commands.Cog):
             )
             embed.add_field(name="🏆 **Victory Spoils**", value=f"`+{bet:,} SP`", inline=True)
             embed.add_field(name="💰 **New Balance**", value=f"`{user_data.spirit_points:,} SP`", inline=True)
+            embed.add_field(name="📈 **Profit**", value=f"`+{bet:,} SP`", inline=True)
 
             # Add streak info if available
             win_streak = await self._get_user_win_streak(ctx.author.id)
@@ -91,6 +93,7 @@ class GamblingCog(commands.Cog):
             )
             embed.add_field(name="💸 **Losses Suffered**", value=f"`-{bet:,} SP`", inline=True)
             embed.add_field(name="💔 **Remaining Balance**", value=f"`{user_data.spirit_points:,} SP`", inline=True)
+            embed.add_field(name="📉 **Loss**", value=f"`-{bet:,} SP`", inline=True)
 
         embed.add_field(
             name="🎯 **Prediction vs Reality**",
@@ -104,11 +107,31 @@ class GamblingCog(commands.Cog):
         user_stats = next((s for s in monthly_stats if s['user_id'] == str(ctx.author.id)), 
                          {'wins': 0, 'losses': 0, 'games_played': 0})
 
+        # FIXED: Use the user_stats variable
+        total_games = user_stats['games_played']
+        total_wins_sp = user_stats['wins']
+        total_losses_sp = user_stats['losses']
+        net_result = total_wins_sp - total_losses_sp
+
         embed.add_field(
             name="📊 **Monthly Stats**",
             value=f"``````",
             inline=False
         )
+
+        # FIXED: Use old_sp variable for comparison
+        if won:
+            embed.add_field(
+                name="💰 **Balance Change**",
+                value=f"``````",
+                inline=False
+            )
+        else:
+            embed.add_field(
+                name="💸 **Balance Change**", 
+                value=f"``````",
+                inline=False
+            )
 
         embed.set_footer(
             text="🎰 The cosmic coin never lies • Gamble responsibly",
@@ -128,10 +151,85 @@ class GamblingCog(commands.Cog):
         """Calculate current win streak for user."""
         try:
             # This would require additional database tracking
-            # For now, return a placeholder
+            # For now, return a placeholder based on recent wins
+            current_month = datetime.now(timezone.utc).strftime("%Y-%m")
+            monthly_stats = await self.db.get_monthly_gambling_stats(current_month)
+            user_stats = next((s for s in monthly_stats if s['user_id'] == str(user_id)), 
+                             {'wins': 0, 'losses': 0, 'games_played': 0})
+
+            # Simple streak calculation: more wins than losses = streak
+            if user_stats['wins'] > user_stats['losses']:
+                return max(1, user_stats['games_played'] // 3)  # Rough estimation
             return 1
         except Exception:
-            return 0
+            return 1
+
+    @commands.command(name='gamblestats')
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def gambling_stats(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+        """Show detailed gambling statistics for a user."""
+        target = member or ctx.author
+        current_month = datetime.now(timezone.utc).strftime("%Y-%m")
+
+        monthly_stats = await self.db.get_monthly_gambling_stats(current_month)
+        user_stats = next((s for s in monthly_stats if s['user_id'] == str(target.id)), 
+                         {'wins': 0, 'losses': 0, 'games_played': 0})
+
+        embed = discord.Embed(
+            title=f"🎰 **{target.display_name.upper()}'S GAMBLING RECORD**",
+            description=f"``````",
+            color=0x4169E1
+        )
+
+        # Stats breakdown
+        total_games = user_stats['games_played']
+        total_wins = user_stats['wins']
+        total_losses = user_stats['losses']
+        net_result = total_wins - total_losses
+
+        if total_games > 0:
+            win_rate = (total_wins / (total_wins + total_losses)) * 100 if (total_wins + total_losses) > 0 else 0
+            avg_bet = (total_wins + total_losses) / total_games if total_games > 0 else 0
+        else:
+            win_rate = 0
+            avg_bet = 0
+
+        embed.add_field(name="🎮 **Games Played**", value=f"`{total_games}`", inline=True)
+        embed.add_field(name="🏆 **Win Rate**", value=f"`{win_rate:.1f}%`", inline=True)
+        embed.add_field(name="💰 **Average Bet**", value=f"`{avg_bet:.0f} SP`", inline=True)
+
+        embed.add_field(name="📈 **Total Wins**", value=f"`{total_wins:,} SP`", inline=True)
+        embed.add_field(name="📉 **Total Losses**", value=f"`{total_losses:,} SP`", inline=True)
+        embed.add_field(name="⚖️ **Net Result**", value=f"`{net_result:+,} SP`", inline=True)
+
+        # Risk assessment
+        if total_games > 10:
+            if net_result > 5000:
+                risk_level = "🟢 **FORTUNATE GAMBLER**"
+                risk_desc = "The cosmos favors your bold spirit"
+            elif net_result > 0:
+                risk_level = "🟡 **BALANCED PLAYER**"
+                risk_desc = "Walking the edge of fortune's blade"
+            elif net_result > -5000:
+                risk_level = "🟠 **RISKY VENTURES**"
+                risk_desc = "Treading dangerous waters"
+            else:
+                risk_level = "🔴 **VOID'S CHOSEN**"
+                risk_desc = "The darkness hungers for your energy"
+        else:
+            risk_level = "⚪ **NEWCOMER**"
+            risk_desc = "Your cosmic journey has just begun"
+
+        embed.add_field(
+            name="⚠️ **Risk Assessment**",
+            value=f"{risk_level}\n*{risk_desc}*",
+            inline=False
+        )
+
+        embed.set_thumbnail(url=target.display_avatar.url)
+        embed.set_footer(text=f"📅 {current_month} • Statistics reset monthly")
+
+        await ctx.send(embed=embed)
 
 
 async def setup(bot):

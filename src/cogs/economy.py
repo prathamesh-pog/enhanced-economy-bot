@@ -19,11 +19,10 @@ class EconomyCog(commands.Cog):
         self.cooldowns = CooldownManager()
 
     @commands.command(name='daily')
-    @commands.guild_only()  # Ensures ctx.author is Member
+    @commands.guild_only()
     @commands.cooldown(1, 86400, commands.BucketType.user)
     async def claim_daily(self, ctx: commands.Context) -> None:
         """Claim daily reward."""
-        # Ensure we're in a guild and author is a Member
         if not isinstance(ctx.author, discord.Member):
             await ctx.send("❌ This command can only be used in a server.")
             return
@@ -31,24 +30,28 @@ class EconomyCog(commands.Cog):
         user = await self.db.get_user(ctx.author.id)
 
         if not user.can_claim_daily():
-            next_claim = user.last_daily + timedelta(days=1)
-            time_left = next_claim - datetime.now(timezone.utc)
-            hours, remainder = divmod(int(time_left.total_seconds()), 3600)
-            minutes = remainder // 60
+            # FIXED: Handle None case for last_daily
+            if user.last_daily is None:
+                # If no last_daily, allow claim
+                pass
+            else:
+                next_claim = user.last_daily + timedelta(days=1)
+                time_left = next_claim - datetime.now(timezone.utc)
+                hours, remainder = divmod(int(time_left.total_seconds()), 3600)
+                minutes = remainder // 60
 
-            embed = discord.Embed(
-                title="⏰ Daily Reward Cooldown",
-                description=f"Come back in {hours}h {minutes}m",
-                color=0xff6b47
-            )
-            await ctx.send(embed=embed)
-            return
+                embed = discord.Embed(
+                    title="⏰ Daily Reward Cooldown",
+                    description=f"Come back in {hours}h {minutes}m",
+                    color=0xff6b47
+                )
+                await ctx.send(embed=embed)
+                return
 
         # Calculate reward based on roles
         base_reward = 300
         role_bonus = 0
 
-        # Now ctx.author has .roles attribute since it's a Member
         role_ids = [role.id for role in ctx.author.roles]
         if 1397799884790169771 in role_ids:  # Admin
             role_bonus = 100
@@ -62,9 +65,12 @@ class EconomyCog(commands.Cog):
         # Streak bonus
         if streak >= 5:
             total_reward *= 2
-            user.daily_streak = 0  # Reset after bonus
+            user.daily_streak = 0
 
-        # Update user data - now these are normal int attributes
+        # FIXED: Ensure spirit_points is not None before addition
+        if user.spirit_points is None:
+            user.spirit_points = 100
+
         user.spirit_points = user.spirit_points + total_reward
         await self.db.update_user(user)
 
@@ -116,9 +122,9 @@ class EconomyCog(commands.Cog):
         """Check Spirit Stones balance with wealth tiers."""
         user_target = member or ctx.author
         user_data = await self.db.get_user(user_target.id)
-        balance = user_data.balance
+        balance = user_data.balance or 0  # Handle None case
 
-        # Wealth tier determination - now balance is a regular int
+        # Wealth tier determination
         if balance >= 100000:
             tier, tier_color, tier_emoji = "LEGEND", 0xFFD700, "🏆"
         elif balance >= 50000:
@@ -138,14 +144,19 @@ class EconomyCog(commands.Cog):
         embed.add_field(name="💎 **Spirit Stones**", value=f"`{balance:,} SS`", inline=True)
         embed.add_field(name="🏅 **Wealth Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
 
-        # Progress calculation
+        # FIXED: Use progress_percent and create visual progress bar
         next_requirements = [5000, 20000, 50000, 100000]
         next_tier = next((req for req in next_requirements if balance < req), 100000)
         progress_percent = min((balance / next_tier) * 100, 100) if balance < 100000 else 100
 
+        # Create progress bar
+        bar_length = 10
+        filled_blocks = int((progress_percent / 100) * bar_length)
+        progress_bar = '█' * filled_blocks + '░' * (bar_length - filled_blocks)
+
         embed.add_field(
             name="📊 **Progress**", 
-            value=f"``````", 
+            value=f"`{progress_bar}` {progress_percent:.1f}%", 
             inline=False
         )
 
@@ -160,9 +171,9 @@ class EconomyCog(commands.Cog):
         """Check Spirit Points balance with energy tiers."""
         user_target = member or ctx.author
         user_data = await self.db.get_user(user_target.id)
-        sp = user_data.spirit_points
+        sp = user_data.spirit_points or 0  # Handle None case
 
-        # Energy tier determination - now sp is a regular int
+        # Energy tier determination
         if sp >= 50000:
             tier, tier_color, tier_emoji = "STORM", 0xFF1493, "⚡"
         elif sp >= 25000:
@@ -182,14 +193,19 @@ class EconomyCog(commands.Cog):
         embed.add_field(name="⚡ **Spirit Points**", value=f"`{sp:,} SP`", inline=True)
         embed.add_field(name="🔋 **Energy Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
 
-        # Energy flow calculation
+        # FIXED: Use flow_percent and create visual flow rate bar
         next_requirements = [2000, 10000, 25000, 50000]
         next_tier = next((req for req in next_requirements if sp < req), 50000)
         flow_percent = min((sp / next_tier) * 100, 100) if sp < 50000 else 100
 
+        # Create flow rate bar
+        bar_length = 10
+        filled_blocks = int((flow_percent / 100) * bar_length)
+        flow_bar = '⚡' * filled_blocks + '░' * (bar_length - filled_blocks)
+
         embed.add_field(
             name="🌊 **Flow Rate**", 
-            value=f"``````", 
+            value=f"`{flow_bar}` {flow_percent:.1f}%\n*{tier} Energy Level*", 
             inline=False
         )
 
@@ -203,6 +219,12 @@ class EconomyCog(commands.Cog):
     async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
         """Convert Spirit Points to Spirit Stones at 1:1 ratio."""
         user_data = await self.db.get_user(ctx.author.id)
+
+        # Handle None values
+        if user_data.spirit_points is None:
+            user_data.spirit_points = 100
+        if user_data.balance is None:
+            user_data.balance = 0
 
         if amount.lower() == "all":
             exchange_amount = user_data.spirit_points
@@ -225,7 +247,11 @@ class EconomyCog(commands.Cog):
             await ctx.send(embed=embed)
             return
 
-        # Perform exchange - now these are normal int assignments
+        # Store old values for display
+        old_sp = user_data.spirit_points
+        old_ss = user_data.balance
+
+        # Perform exchange
         user_data.spirit_points = user_data.spirit_points - exchange_amount
         user_data.balance = user_data.balance + exchange_amount
         await self.db.update_user(user_data)
@@ -249,6 +275,13 @@ class EconomyCog(commands.Cog):
         )
         embed.add_field(
             name="📊 **New Balances**",
+            value=f"``````",
+            inline=False
+        )
+
+        # Show the change
+        embed.add_field(
+            name="💱 **Balance Changes**",
             value=f"``````",
             inline=False
         )
