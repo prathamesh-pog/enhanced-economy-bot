@@ -21,6 +21,8 @@ class BackgroundTasks:
         self.cleanup_expired_items.start()
         self.monthly_conversion_check.start()
         self.health_monitor.start()
+        self.revert_expired_nicknames.start()  # NEW
+        self.remove_expired_temp_admins.start()  # NEW
         logger.info("✅ All background tasks started")
 
     def stop_all_tasks(self):
