@@ -97,7 +97,7 @@ class AdminCog(commands.Cog):
 
     @commands.command(name='status')
     @commands.cooldown(1, 30, commands.BucketType.guild)
-    async def bot_status(self, ctx: commands.Context) -> None:
+    async def status_check(self, ctx: commands.Context) -> None:
         """Show bot status and health."""
         if self.bot.health_service:
             health = self.bot.health_service.get_health_status()
@@ -347,7 +347,7 @@ class AdminCog(commands.Cog):
         """Create manual database backup and upload to cloud storage."""
         embed = discord.Embed(
             title="☁️ **Creating Cloud Backup...**",
-            description="``````",
+            description="```\nInitializing backup process...\n```",
             color=0x00FFAA
         )
 
@@ -360,7 +360,7 @@ class AdminCog(commands.Cog):
 
                 if backup_file:
                     # Upload to GitHub/cloud
-                    embed.description = "``````"
+                    embed.description = "```\nUploading to cloud storage...\n```"
                     await message.edit(embed=embed)
 
                     success, result = await self.bot.backup_service.upload_to_github(backup_file)
@@ -369,7 +369,7 @@ class AdminCog(commands.Cog):
                         file_size = os.path.getsize(backup_file)
                         embed = discord.Embed(
                             title="✅ **Cloud Backup Complete**",
-                            description="``````",
+                            description="```\nBackup successfully uploaded to cloud.\n```",
                             color=0x00FF00
                         )
                         embed.add_field(name="📁 **File Size**", value=f"{file_size:,} bytes", inline=True)
@@ -377,26 +377,26 @@ class AdminCog(commands.Cog):
                     else:
                         embed = discord.Embed(
                             title="⚠️ **Partial Success**",
-                            description="``````",
+                            description="```\nLocal backup created, cloud upload failed.\n```",
                             color=0xFFAA00
                         )
                 else:
                     embed = discord.Embed(
                         title="❌ **Backup Failed**",
-                        description="``````",
+                        description="```\nFailed to create backup file.\n```",
                         color=0xFF0000
                     )
             else:
                 embed = discord.Embed(
                     title="❌ **Backup Service Unavailable**",
-                    description="``````",
+                    description="```\nBackup service is not configured.\n```",
                     color=0xFF0000
                 )
 
-        except Exception as e:
+        except Exception as error:
             embed = discord.Embed(
                 title="❌ **Backup Error**",
-                description=f"``````",
+                description=f"```\nError: {str(error)[:100]}{'...' if len(str(error)) > 100 else ''}\n```",
                 color=0xFF0000
             )
 
@@ -414,7 +414,7 @@ class AdminCog(commands.Cog):
 
         embed = discord.Embed(
             title="📊 **API STATUS DASHBOARD**",
-            description="``````",
+            description="```\nReal-time API monitoring dashboard\n```",
             color=0x4169E1
         )
 
@@ -423,7 +423,7 @@ class AdminCog(commands.Cog):
         status = '🟢 Healthy' if api_calls < 45 else '🟡 Busy' if api_calls < 55 else '🔴 Limited'
         embed.add_field(
             name="🌐 **Discord API**",
-            value=f"``````",
+            value=f"```\nCalls/min: {api_calls}\nStatus: {status}\n```",
             inline=True
         )
 
@@ -432,7 +432,7 @@ class AdminCog(commands.Cog):
         db_status = '🟢 Connected' if self.bot.db else '🔴 Disconnected'
         embed.add_field(
             name="🗄️ **Database**",
-            value=f"``````",
+            value=f"```\nOperations: {db_ops}\nStatus: {db_status}\n```",
             inline=True
         )
 
@@ -441,7 +441,7 @@ class AdminCog(commands.Cog):
         circuit_trips = metrics.get('circuit_breaker_trips', 0)
         embed.add_field(
             name="⚠️ **Errors**",
-            value=f"``````",
+            value=f"```\nTotal: {errors_total}\nCircuit trips: {circuit_trips}\n```",
             inline=True
         )
 
@@ -454,7 +454,7 @@ class AdminCog(commands.Cog):
         """Attempt emergency database repair."""
         embed = discord.Embed(
             title="🚨 **EMERGENCY REPAIR**",
-            description="``````",
+            description="```\nInitiating emergency database repair...\n```",
             color=0xFF6B00
         )
 
@@ -468,12 +468,12 @@ class AdminCog(commands.Cog):
                 if healthy:
                     embed = discord.Embed(
                         title="✅ **Database Healthy**",
-                        description="``````",
+                        description="```\nDatabase integrity check passed.\n```",
                         color=0x00FF00
                     )
                 else:
                     # Attempt repair
-                    embed.description = "``````"
+                    embed.description = "```\nAttempting database repair...\n```"
                     await message.edit(embed=embed)
 
                     if hasattr(self.bot.db, 'repair_database'):
@@ -482,32 +482,32 @@ class AdminCog(commands.Cog):
                         if success:
                             embed = discord.Embed(
                                 title="✅ **Repair Complete**",
-                                description="``````",
+                                description="```\nDatabase repair completed successfully.\n```",
                                 color=0x00FF00
                             )
                         else:
                             embed = discord.Embed(
                                 title="❌ **Repair Failed**",
-                                description="``````",
+                                description="```\nDatabase repair operation failed.\n```",
                                 color=0xFF0000
                             )
                     else:
                         embed = discord.Embed(
                             title="❌ **Repair Unavailable**",
-                            description="``````",
+                            description="```\nRepair functionality not implemented.\n```",
                             color=0xFF0000
                         )
             else:
                 embed = discord.Embed(
                     title="❌ **Health Check Unavailable**",
-                    description="``````",
+                    description="```\nHealth check functionality not available.\n```",
                     color=0xFF0000
                 )
 
-        except Exception as e:
+        except Exception as error:
             embed = discord.Embed(
                 title="❌ **Repair Error**",
-                description=f"``````",
+                description=f"```\nError: {str(error)[:100]}{'...' if len(str(error)) > 100 else ''}\n```",
                 color=0xFF0000
             )
 
