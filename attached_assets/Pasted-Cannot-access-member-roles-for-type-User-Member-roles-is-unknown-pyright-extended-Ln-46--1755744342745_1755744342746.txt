@@ -1,0 +1,171 @@
+Cannot access member "roles" for type "User"   Member "roles" is unknown
+(pyright-extended)
+Ln 46, Col 52
+Cannot assign member "spirit_points" for type "User"   Expression of type "Any | int" cannot be assigned to member "spirit_points" of class "User"     Member "__set__" is unknown     Type "Any | int" cannot be assigned to type "Column[int]"       "int" is incompatible with "Column[int]"
+(pyright-extended)
+Ln 63, Col 14
+Class declaration "" is obscured by a declaration of the same name
+(pyright-extended)
+Ln 110, Col 1
+Argument of type "type[]" cannot be assigned to parameter "func" of type "(ContextT@__call__, **P@__call__) -> Coro[T@__call__]" in function "__call__"   Type "type[]" cannot be assigned to type "(ContextT@__call__, **P@__call__) -> Coro[T@__call__]"     Function accepts too many positional parameters; expected 0 but received 1       Function return type "" is incompatible with type "Coro[T@__call__]"         "" is incompatible with "Coro[T@__call__]"
+(pyright-extended)
+Ln 110, Col 2
+No overloads for "__call__" match the provided arguments
+(pyright-extended)
+Ln 110, Col 2
+SyntaxError: Expected class, function definition or async function definition after decorator
+(pyright-extended)
+Ln 111, Col 1
+Expected function or class declaration after decorator
+(pyright-extended)
+Ln 111, Col 1
+Unexpected indentation
+(pyright-extended)
+Ln 111, Col 1
+Expected indented block
+(pyright-extended)
+Ln 113, Col 5
+SyntaxError: Expected an indented block after function definition
+(pyright-extended)
+Ln 113, Col 5
+"member" is not defined
+(pyright-extended)
+Ln 114, Col 12
+"ctx" is not defined
+(pyright-extended)
+Ln 114, Col 22
+"await" allowed only within async function
+(pyright-extended)
+Ln 115, Col 17
+"self" is not defined
+(pyright-extended)
+Ln 115, Col 23
+"await" allowed only within async function
+(pyright-extended)
+Ln 144, Col 5
+"ctx" is not defined
+(pyright-extended)
+Ln 144, Col 11
+SyntaxError: Expected a statement
+(pyright-extended)
+Ln 146, Col 1
+Class declaration "" is obscured by a declaration of the same name
+(pyright-extended)
+Ln 146, Col 1
+Unindent not expected
+(pyright-extended)
+Ln 146, Col 1
+SyntaxError: Expected class, function definition or async function definition after decorator
+(pyright-extended)
+Ln 147, Col 1
+Expected function or class declaration after decorator
+(pyright-extended)
+Ln 147, Col 1
+Unexpected indentation
+(pyright-extended)
+Ln 147, Col 1
+Expected indented block
+(pyright-extended)
+Ln 149, Col 5
+SyntaxError: Expected an indented block after function definition
+(pyright-extended)
+Ln 149, Col 5
+"member" is not defined
+(pyright-extended)
+Ln 150, Col 12
+"ctx" is not defined
+(pyright-extended)
+Ln 150, Col 22
+"await" allowed only within async function
+(pyright-extended)
+Ln 151, Col 17
+"self" is not defined
+(pyright-extended)
+Ln 151, Col 23
+"await" allowed only within async function
+(pyright-extended)
+Ln 180, Col 5
+"ctx" is not defined
+(pyright-extended)
+Ln 180, Col 11
+Unindent not expected
+(pyright-extended)
+Ln 182, Col 1
+SyntaxError: Expected a statement
+(pyright-extended)
+Ln 182, Col 1
+SyntaxError: Expected class, function definition or async function definition after decorator
+(pyright-extended)
+Ln 183, Col 1
+Unexpected indentation
+(pyright-extended)
+Ln 183, Col 1
+Expected function or class declaration after decorator
+(pyright-extended)
+Ln 183, Col 1
+SyntaxError: Expected an indented block after function definition
+(pyright-extended)
+Ln 185, Col 5
+Expected indented block
+(pyright-extended)
+Ln 185, Col 5
+"await" allowed only within async function
+(pyright-extended)
+Ln 186, Col 17
+"self" is not defined
+(pyright-extended)
+Ln 186, Col 23
+"ctx" is not defined
+(pyright-extended)
+Ln 186, Col 44
+"amount" is not defined
+(pyright-extended)
+Ln 188, Col 8
+"amount" is not defined
+(pyright-extended)
+Ln 192, Col 35
+"await" allowed only within async function
+(pyright-extended)
+Ln 194, Col 17
+"ctx" is not defined
+(pyright-extended)
+Ln 194, Col 23
+"await" allowed only within async function
+(pyright-extended)
+Ln 197, Col 13
+"ctx" is not defined
+(pyright-extended)
+Ln 197, Col 19
+"await" allowed only within async function
+(pyright-extended)
+Ln 206, Col 9
+"ctx" is not defined
+(pyright-extended)
+Ln 206, Col 15
+"await" allowed only within async function
+(pyright-extended)
+Ln 218, Col 5
+"self" is not defined
+(pyright-extended)
+Ln 218, Col 11
+"await" allowed only within async function
+(pyright-extended)
+Ln 221, Col 5
+"self" is not defined
+(pyright-extended)
+Ln 221, Col 11
+"ctx" is not defined
+(pyright-extended)
+Ln 222, Col 9
+"await" allowed only within async function
+(pyright-extended)
+Ln 244, Col 5
+"ctx" is not defined
+(pyright-extended)
+Ln 244, Col 11
+Unindent not expected
+(pyright-extended)
+Ln 248, Col 1
+SyntaxError: Expected a statement
+(pyright-extended)
+Ln 248, Col 1
