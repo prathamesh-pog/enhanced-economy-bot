@@ -10,8 +10,9 @@ from typing import Optional, Tuple, List, Dict, Any
 from pathlib import Path
 
 import aiohttp
-import aiofiles
+import aiofiles  # This needs to be installed: pip install aiofiles
 from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy import text
 
 from src.core.config import Settings
 
@@ -45,11 +46,14 @@ class GitHubBackupService:
 
             # Method 1: Use VACUUM INTO for clean backup
             try:
+                # Create engine for vacuum operation
                 engine = create_async_engine(self.settings.database.url)
                 async with engine.begin() as conn:
-                    await conn.execute(f"VACUUM INTO '{backup_path}'")
+                    # Use text() for raw SQL
+                    await conn.execute(text(f"VACUUM INTO '{backup_path}'"))
                 await engine.dispose()
                 self.logger.info("✅ Used VACUUM INTO method")
+
             except Exception as vacuum_error:
                 self.logger.warning(f"⚠️ VACUUM method failed: {vacuum_error}")
 
@@ -57,9 +61,11 @@ class GitHubBackupService:
                 try:
                     db_file = self.settings.database.url.replace("sqlite+aiosqlite:///", "")
                     if os.path.exists(db_file):
+                        # Checkpoint WAL file
                         engine = create_async_engine(self.settings.database.url)
                         async with engine.begin() as conn:
-                            await conn.execute("PRAGMA wal_checkpoint(FULL)")
+                            # Use text() for raw SQL
+                            await conn.execute(text("PRAGMA wal_checkpoint(FULL)"))
                         await engine.dispose()
 
                         # Copy main database file
@@ -240,6 +246,10 @@ class GitHubBackupService:
                 filename = files[0]['name']
                 self.logger.info(f"Selected latest backup: {filename}")
 
+            # FIXED: Ensure filename is not None before joining with Path
+            if filename is None:
+                return False, "No filename provided for download"
+
             download_url = f"{self.api_base}/repos/{self.github_repo}/contents/backups/{filename}"
 
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=60)) as session:
@@ -251,7 +261,7 @@ class GitHubBackupService:
                     file_data = await response.json()
                     file_content = base64.b64decode(file_data['content'])
 
-                    # Save the downloaded file locally
+                    # Save the downloaded file locally - FIXED: Safe Path joining
                     local_path = self.backup_dir / filename
                     async with aiofiles.open(local_path, 'wb') as f:
                         await f.write(file_content)

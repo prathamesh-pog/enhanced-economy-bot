@@ -6,7 +6,6 @@ Modern, scalable Discord bot with proper architecture
 
 import asyncio
 import logging
-import os
 from typing import Optional
 
 import discord
@@ -18,7 +17,10 @@ from src.core.logging import setup_logging
 from src.core.exceptions import BotStartupError
 from src.services.health_service import HealthService
 from src.services.metrics_service import MetricsService
-from src.cogs import economy, gambling, admin, utility
+from src.cogs.economy import EconomyCog
+from src.cogs.gambling import GamblingCog
+from src.cogs.admin import AdminCog
+from src.cogs.utility import UtilityCog
 
 
 class EnterpriseBot(commands.Bot):
@@ -36,16 +38,12 @@ class EnterpriseBot(commands.Bot):
         intents.members = True
 
         super().__init__(
-            command_prefix=self.get_prefix,
+            command_prefix=settings.bot.command_prefix,
             intents=intents,
             help_command=None,
             case_insensitive=True,
             strip_after_prefix=True
         )
-
-    async def get_prefix(self, message: discord.Message) -> str:
-        """Dynamic prefix handler."""
-        return self.settings.bot.command_prefix
 
     async def setup_hook(self) -> None:
         """Setup hook called when bot is starting."""
@@ -83,10 +81,10 @@ class EnterpriseBot(commands.Bot):
     async def _load_cogs(self) -> None:
         """Load all bot cogs."""
         cogs_to_load = [
-            economy.EconomyCog,
-            gambling.GamblingCog,
-            admin.AdminCog,
-            utility.UtilityCog
+            EconomyCog,
+            GamblingCog,
+            AdminCog,
+            UtilityCog
         ]
 
         for cog_class in cogs_to_load:
@@ -99,23 +97,26 @@ class EnterpriseBot(commands.Bot):
     async def _setup_background_tasks(self) -> None:
         """Setup background tasks."""
         if self.health_service:
-            self.health_service.start_monitoring()
+            await self.health_service.start_monitoring()
 
         if self.metrics_service:
-            self.metrics_service.start_collection()
+            await self.metrics_service.start_collection()
 
     async def on_ready(self) -> None:
         """Called when bot is ready."""
         logger = logging.getLogger(__name__)
         logger.info(f"🤖 {self.user} is ready!")
         logger.info(f"📊 Connected to {len(self.guilds)} guilds")
-        logger.info(f"👥 Serving {sum(g.member_count for g in self.guilds)} users")
+
+        # Calculate total users (handle None values)
+        total_users = sum(guild.member_count or 0 for guild in self.guilds)
+        logger.info(f"👥 Serving {total_users} users")
 
         # Update metrics
         if self.metrics_service:
             await self.metrics_service.update_connection_metrics(
                 guilds=len(self.guilds),
-                users=sum(g.member_count for g in self.guilds)
+                users=total_users
             )
 
     async def on_command_error(self, ctx: commands.Context, error: commands.CommandError) -> None:

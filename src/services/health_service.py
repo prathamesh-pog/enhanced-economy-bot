@@ -2,8 +2,8 @@
 
 import asyncio
 import logging
-from datetime import datetime
-from typing import Dict, Any
+from datetime import datetime, timezone
+from typing import Dict, Any, Optional
 
 from src.core.database import DatabaseManager
 
@@ -15,8 +15,9 @@ class HealthService:
         self.db = db
         self.logger = logging.getLogger(__name__)
         self.monitoring = False
+        self.monitor_task: Optional[asyncio.Task] = None
         self.health_metrics: Dict[str, Any] = {
-            'uptime_start': datetime.utcnow(),
+            'uptime_start': datetime.now(timezone.utc),
             'database_healthy': False,
             'last_database_check': None,
             'error_count': 0,
@@ -26,12 +27,18 @@ class HealthService:
     async def start_monitoring(self) -> None:
         """Start health monitoring."""
         self.monitoring = True
-        asyncio.create_task(self._monitoring_loop())
+        self.monitor_task = asyncio.create_task(self._monitoring_loop())
         self.logger.info("✅ Health monitoring started")
 
     async def stop_monitoring(self) -> None:
         """Stop health monitoring."""
         self.monitoring = False
+        if self.monitor_task:
+            self.monitor_task.cancel()
+            try:
+                await self.monitor_task
+            except asyncio.CancelledError:
+                pass
         self.logger.info("🛑 Health monitoring stopped")
 
     async def _monitoring_loop(self) -> None:
@@ -49,10 +56,9 @@ class HealthService:
     async def _check_database_health(self) -> None:
         """Check database connectivity."""
         try:
-            async with self.db.get_session() as session:
-                await session.execute("SELECT 1")
-                self.health_metrics['database_healthy'] = True
-                self.health_metrics['last_database_check'] = datetime.utcnow()
+            healthy = await self.db.check_integrity()
+            self.health_metrics['database_healthy'] = healthy
+            self.health_metrics['last_database_check'] = datetime.now(timezone.utc)
         except Exception as e:
             self.logger.warning(f"Database health check failed: {e}")
             self.health_metrics['database_healthy'] = False
@@ -68,7 +74,7 @@ class HealthService:
 
     def get_health_status(self) -> Dict[str, Any]:
         """Get current health status."""
-        uptime = datetime.utcnow() - self.health_metrics['uptime_start']
+        uptime = datetime.now(timezone.utc) - self.health_metrics['uptime_start']
 
         return {
             'status': 'healthy' if self.health_metrics['database_healthy'] else 'degraded',

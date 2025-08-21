@@ -1,7 +1,7 @@
 """Economy commands with proper error handling and rate limiting."""
 
 import asyncio
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 import discord
@@ -29,7 +29,7 @@ class EconomyCog(commands.Cog):
 
         if not user.can_claim_daily():
             next_claim = user.last_daily + timedelta(days=1)
-            time_left = next_claim - datetime.utcnow()
+            time_left = next_claim - datetime.now(timezone.utc)
             hours, remainder = divmod(int(time_left.total_seconds()), 3600)
             minutes = remainder // 60
 
@@ -106,44 +106,142 @@ class EconomyCog(commands.Cog):
         embed.set_thumbnail(url=target.display_avatar.url)
         await ctx.send(embed=embed)
 
-    @commands.command(name='exchange')
-    @commands.cooldown(1, 10, commands.BucketType.user)
-    async def exchange_currency(self, ctx: commands.Context, amount: str) -> None:
-        """Exchange Spirit Points for Spirit Stones."""
-        user = await self.db.get_user(ctx.author.id)
+@commands.command(name='ssbal')
+@commands.cooldown(1, 3, commands.BucketType.user)
+async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+    """Check Spirit Stones balance with wealth tiers."""
+    user = member or ctx.author
+    user_data = await self.bot.db.get_user(user.id)
+    balance = user_data.balance
 
-        # Validate amount
-        if amount.lower() == 'all':
-            exchange_amount = user.spirit_points
-        else:
-            exchange_amount = validate_amount(amount, max_amount=user.spirit_points)
-            if exchange_amount is None:
-                await ctx.send("❌ Invalid amount specified.", delete_after=10)
+    # Wealth tier determination
+    if balance >= 100000:
+        tier, tier_color, tier_emoji = "LEGEND", 0xFFD700, "🏆"
+    elif balance >= 50000:
+        tier, tier_color, tier_emoji = "ELITE", 0x9932CC, "💎"
+    elif balance >= 20000:
+        tier, tier_color, tier_emoji = "MASTER", 0x4169E1, "⚡"
+    elif balance >= 5000:
+        tier, tier_color, tier_emoji = "RISING", 0x32CD32, "🌟"
+    else:
+        tier, tier_color, tier_emoji = "BEGINNER", 0x708090, "🔰"
+
+    embed = discord.Embed(
+        title=f"💰 **{user.display_name.upper()}'S TREASURY**",
+        color=tier_color
+    )
+
+    embed.add_field(name="💎 **Spirit Stones**", value=f"`{balance:,} SS`", inline=True)
+    embed.add_field(name="🏅 **Wealth Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
+    embed.add_field(name="📊 **Progress**", 
+                   value=f"``````", 
+                   inline=False)
+
+    embed.set_thumbnail(url=user.display_avatar.url)
+    embed.set_footer(text=f"💫 Wealth transcends understanding • ID: {user.id}")
+
+    await ctx.send(embed=embed)
+
+@commands.command(name='spbal')
+@commands.cooldown(1, 3, commands.BucketType.user)
+async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+    """Check Spirit Points balance with energy tiers."""
+    user = member or ctx.author
+    user_data = await self.bot.db.get_user(user.id)
+    sp = user_data.spirit_points
+
+    # Energy tier determination
+    if sp >= 50000:
+        tier, tier_color, tier_emoji = "STORM", 0xFF1493, "⚡"
+    elif sp >= 25000:
+        tier, tier_color, tier_emoji = "INFERNO", 0xFF4500, "🔥"
+    elif sp >= 10000:
+        tier, tier_color, tier_emoji = "RADIANT", 0x8A2BE2, "💫"
+    elif sp >= 2000:
+        tier, tier_color, tier_emoji = "BRIGHT", 0x4169E1, "🌟"
+    else:
+        tier, tier_color, tier_emoji = "SPARK", 0x20B2AA, "✨"
+
+    embed = discord.Embed(
+        title=f"⚡ **{user.display_name.upper()}'S ENERGY CORE**",
+        color=tier_color
+    )
+
+    embed.add_field(name="⚡ **Spirit Points**", value=f"`{sp:,} SP`", inline=True)
+    embed.add_field(name="🔋 **Energy Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
+    embed.add_field(name="🌊 **Flow Rate**", 
+                   value=f"``````", 
+                   inline=False)
+
+    embed.set_thumbnail(url=user.display_avatar.url)
+    embed.set_footer(text=f"🌊 Energy is the source of creation • {user.display_name}")
+
+    await ctx.send(embed=embed)
+
+@commands.command(name='exchange')
+@commands.cooldown(1, 10, commands.BucketType.user)
+async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
+    """Convert Spirit Points to Spirit Stones at 1:1 ratio."""
+    user_data = await self.bot.db.get_user(ctx.author.id)
+
+    if amount.lower() == "all":
+        exchange_amount = user_data.spirit_points
+    else:
+        try:
+            exchange_amount = int(amount.replace(',', ''))
+            if exchange_amount <= 0:
+                await ctx.send("❌ Amount must be positive.")
                 return
-
-        if exchange_amount <= 0 or exchange_amount > user.spirit_points:
-            await ctx.send("❌ Insufficient Spirit Points.", delete_after=10)
+        except ValueError:
+            await ctx.send("❌ Invalid amount. Use a number or 'all'.")
             return
 
-        # Perform exchange
-        user.spirit_points -= exchange_amount
-        user.balance += exchange_amount
-        await self.db.update_user(user)
-
-        # Log transaction
-        await self.db.add_transaction(user.id, 'exchange', -exchange_amount, 'spirit_points', 'SP to SS exchange')
-        await self.db.add_transaction(user.id, 'exchange', exchange_amount, 'balance', 'SP to SS exchange')
-
+    if exchange_amount > user_data.spirit_points:
         embed = discord.Embed(
-            title="🔄 Exchange Complete",
-            description=f"Converted **{exchange_amount:,} SP** to **{exchange_amount:,} SS**",
-            color=0x9932cc
+            title="🚫 **INSUFFICIENT ENERGY**",
+            description=f"``````",
+            color=0xFF4500
         )
-
-        embed.add_field(name="New SP Balance", value=f"{user.spirit_points:,} SP", inline=True)
-        embed.add_field(name="New SS Balance", value=f"{user.balance:,} SS", inline=True)
-
         await ctx.send(embed=embed)
+        return
+
+    # Perform exchange
+    old_sp = user_data.spirit_points
+    old_ss = user_data.balance
+    new_sp = old_sp - exchange_amount
+    new_ss = old_ss + exchange_amount
+
+    # Update database
+    user_data.spirit_points = new_sp
+    user_data.balance = new_ss
+    await self.bot.db.update_user(user_data)
+
+    # Log transaction
+    await self.bot.db.add_transaction(
+        ctx.author.id, 'exchange', exchange_amount, 'spirit_points',
+        f"Exchanged {exchange_amount} SP to SS"
+    )
+
+    embed = discord.Embed(
+        title="🔄 **ENERGY TRANSMUTATION COMPLETE**",
+        description="``````",
+        color=0x9932CC
+    )
+
+    embed.add_field(
+        name="⚗️ **Conversion**", 
+        value=f"`{exchange_amount:,} SP` → `{exchange_amount:,} SS`", 
+        inline=False
+    )
+    embed.add_field(
+        name="📊 **New Balances**",
+        value=f"``````",
+        inline=False
+    )
+
+    embed.set_footer(text="⚡ Perfect conversion rate • 1 SP = 1 SS")
+    await ctx.send(embed=embed)
+
 
 
 async def setup(bot):

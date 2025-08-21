@@ -1,6 +1,6 @@
 """Input validation utilities."""
 
-from typing import Optional, Union
+from typing import Optional, Union, Tuple
 
 
 def validate_amount(amount_str: str, max_amount: Optional[int] = None) -> Optional[int]:
@@ -24,7 +24,7 @@ def validate_amount(amount_str: str, max_amount: Optional[int] = None) -> Option
         return None
 
 
-def validate_discord_input(text: str, max_length: int = 2000, allow_mentions: bool = False) -> tuple[bool, Optional[str]]:
+def validate_discord_input(text: str, max_length: int = 2000, allow_mentions: bool = False) -> Tuple[bool, Optional[str]]:
     """Validate Discord input for safety."""
     if not isinstance(text, str):
         return False, "Input must be text"

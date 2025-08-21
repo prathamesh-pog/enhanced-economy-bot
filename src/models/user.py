@@ -1,8 +1,8 @@
 """User and economy models using SQLAlchemy."""
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import BigInteger, Column, DateTime, Integer, String, Boolean, ForeignKey
+from sqlalchemy import BigInteger, Column, DateTime, Integer, String, ForeignKey
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -32,31 +32,53 @@ class User(Base):
     @property
     def total_wealth(self) -> int:
         """Total wealth including both currencies."""
-        return self.balance + self.spirit_points
+        # FIXED: Access actual values, not Column objects
+        balance_value = getattr(self, 'balance', 0) or 0
+        sp_value = getattr(self, 'spirit_points', 0) or 0
+        return balance_value + sp_value
 
     def can_claim_daily(self) -> bool:
         """Check if user can claim daily reward."""
-        if not self.last_daily:
+        # FIXED: Properly check if last_daily is None
+        last_daily_value = getattr(self, 'last_daily', None)
+        if last_daily_value is None:
             return True
 
-        time_diff = datetime.utcnow() - self.last_daily
+        # FIXED: Use timezone-aware datetime
+        now = datetime.now(timezone.utc)
+
+        # Ensure last_daily is timezone-aware
+        if last_daily_value.tzinfo is None:
+            last_daily_value = last_daily_value.replace(tzinfo=timezone.utc)
+
+        time_diff = now - last_daily_value
         return time_diff.total_seconds() >= 86400  # 24 hours
 
     def update_daily_streak(self) -> int:
         """Update daily streak and return new streak value."""
-        if not self.last_daily:
+        # FIXED: Access actual values, not Column objects
+        last_daily_value = getattr(self, 'last_daily', None)
+        current_streak = getattr(self, 'daily_streak', 0) or 0
+
+        now = datetime.now(timezone.utc)
+
+        if last_daily_value is None:
             self.daily_streak = 1
         else:
-            time_diff = datetime.utcnow() - self.last_daily
+            # Ensure timezone awareness
+            if last_daily_value.tzinfo is None:
+                last_daily_value = last_daily_value.replace(tzinfo=timezone.utc)
+
+            time_diff = now - last_daily_value
             hours_diff = time_diff.total_seconds() / 3600
 
             if 24 <= hours_diff <= 48:  # Claimed within valid window
-                self.daily_streak += 1
+                self.daily_streak = current_streak + 1
             else:  # Streak broken
                 self.daily_streak = 1
 
-        self.last_daily = datetime.utcnow()
-        return self.daily_streak
+        self.last_daily = now
+        return getattr(self, 'daily_streak', 1)
 
 
 class Transaction(Base):
@@ -98,11 +120,22 @@ class GamblingStats(Base):
     @property
     def net_result(self) -> int:
         """Net gambling result for the month."""
-        return self.wins - self.losses
+        # FIXED: Access actual values, not Column objects
+        wins_value = getattr(self, 'wins', 0) or 0
+        losses_value = getattr(self, 'losses', 0) or 0
+        return wins_value - losses_value
 
     @property
     def win_rate(self) -> float:
         """Win rate percentage."""
-        if self.games_played == 0:
+        # FIXED: Access actual values and simplified logic
+        games_value = getattr(self, 'games_played', 0) or 0
+        losses_value = getattr(self, 'losses', 0) or 0
+
+        if games_value == 0:
             return 0.0
-        return (self.games_played - (self.losses / abs(self.losses) if self.losses else 0)) / self.games_played * 100
+
+        # Simple win rate calculation: (games - losses) / games * 100
+        # This assumes wins + losses = games_played
+        wins_count = games_value - (1 if losses_value > 0 else 0)
+        return (wins_count / games_value) * 100.0

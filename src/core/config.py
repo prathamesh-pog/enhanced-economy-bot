@@ -1,39 +1,38 @@
-"""Configuration management using Pydantic for type safety."""
+"""Configuration management using Pydantic v2 for type safety."""
 
 import os
-from typing import Optional
-from pydantic import validator
-from pydantic_settings import BaseSettings
+from typing import Optional, List
+from pydantic import BaseModel, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
-class DatabaseConfig(BaseSettings):
+class DatabaseConfig(BaseModel):
     """Database configuration."""
     url: str = "sqlite+aiosqlite:///bot.db"
     echo: bool = False
     pool_size: int = 10
     max_overflow: int = 20
 
-    class Config:
-        env_prefix = "DB_"
 
-
-class BotConfig(BaseSettings):
+class BotConfig(BaseModel):
     """Bot configuration."""
-    token: str
+    token: str = ""
     command_prefix: str = "!"
-    owner_ids: list[int] = []
+    owner_ids: List[int] = []
 
-    @validator('token')
+    @field_validator('token', mode='before')
+    @classmethod
     def validate_token(cls, v):
         if not v:
-            raise ValueError("Bot token is required")
+            # Try to get from environment if not provided
+            env_token = os.getenv("DISCORD_BOT_TOKEN", "")
+            if not env_token:
+                raise ValueError("Bot token is required")
+            return env_token
         return v
 
-    class Config:
-        env_prefix = "BOT_"
 
-
-class LoggingConfig(BaseSettings):
+class LoggingConfig(BaseModel):
     """Logging configuration."""
     level: str = "INFO"
     format: str = "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
@@ -41,30 +40,28 @@ class LoggingConfig(BaseSettings):
     max_bytes: int = 10_000_000  # 10MB
     backup_count: int = 5
 
-    class Config:
-        env_prefix = "LOG_"
 
-
-class RedisConfig(BaseSettings):
+class RedisConfig(BaseModel):
     """Redis configuration for caching."""
     url: str = "redis://localhost:6379/0"
     enabled: bool = False
 
-    class Config:
-        env_prefix = "REDIS_"
 
-
-class MetricsConfig(BaseSettings):
+class MetricsConfig(BaseModel):
     """Metrics configuration."""
     enabled: bool = True
     prometheus_port: int = 8000
 
-    class Config:
-        env_prefix = "METRICS_"
-
 
 class Settings(BaseSettings):
     """Main settings container."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_nested_delimiter="__",
+        case_sensitive=False
+    )
 
     bot: BotConfig = BotConfig()
     database: DatabaseConfig = DatabaseConfig()
@@ -75,7 +72,3 @@ class Settings(BaseSettings):
     # Environment
     environment: str = "production"
     debug: bool = False
-
-    class Config:
-        env_file = ".env"
-        env_file_encoding = "utf-8"
