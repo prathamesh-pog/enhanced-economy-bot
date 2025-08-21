@@ -271,12 +271,12 @@ class AdminCog(commands.Cog):
         embed = discord.Embed(
             title="⚠️ **FORCE CONVERSION WARNING** ⚠️",
             description=(
-                "```
+                "```\n"
                 "This will:\n"
-                "-  Convert ALL users' SP to SS immediately\n"
-                "-  Reset everyone's SP to 100\n"
-                "-  Clear monthly gambling stats\n"
-                "-  Cannot be undone!\n"
+                "- Convert ALL users' SP to SS immediately\n"
+                "- Reset everyone's SP to 100\n"
+                "- Clear monthly gambling stats\n"
+                "- Cannot be undone!\n"
                 "```\n"
                 "React with ✅ to proceed or ❌ to cancel."
             ),
@@ -300,7 +300,7 @@ class AdminCog(commands.Cog):
 
                 embed = discord.Embed(
                     title="✅ **CONVERSION COMPLETE**",
-                    description="``````",
+                    description="```\nConversion process completed successfully.\n```",
                     color=0x00FF00
                 )
                 embed.add_field(name="📊 **Results**", 
@@ -310,14 +310,14 @@ class AdminCog(commands.Cog):
             else:
                 embed = discord.Embed(
                     title="❌ **CONVERSION CANCELLED**",
-                    description="``````",
+                    description="```\nConversion cancelled by administrator.\n```",
                     color=0x808080
                 )
 
         except asyncio.TimeoutError:
             embed = discord.Embed(
                 title="⏰ **TIMEOUT**",
-                description="``````",
+                description="```\nNo response received within 30 seconds.\n```",
                 color=0x808080
             )
 
