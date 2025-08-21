@@ -23,3 +23,13 @@ flake8>=6.0.0
 mypy>=1.5.0
 pytest>=7.4.0
 pytest-asyncio>=0.21.0
+
+# Web server
+Flask>=2.3.0
+gunicorn>=20.1.0
+
+# Enhanced async support
+aiofiles>=23.0.0
+
+# Background task improvements
+APScheduler>=3.10.0

@@ -1,0 +1,153 @@
+"""Background tasks for bot maintenance."""
+
+import asyncio
+import logging
+from datetime import datetime, timezone, timedelta
+from discord.ext import tasks
+
+logger = logging.getLogger(__name__)
+
+
+class BackgroundTasks:
+    """Manages all background tasks for the bot."""
+
+    def __init__(self, bot):
+        self.bot = bot
+        self.db = bot.db
+
+    def start_all_tasks(self):
+        """Start all background tasks."""
+        self.auto_backup_task.start()
+        self.cleanup_expired_items.start()
+        self.monthly_conversion_check.start()
+        self.health_monitor.start()
+        logger.info("✅ All background tasks started")
+
+    def stop_all_tasks(self):
+        """Stop all background tasks."""
+        self.auto_backup_task.cancel()
+        self.cleanup_expired_items.cancel()
+        self.monthly_conversion_check.cancel()
+        self.health_monitor.cancel()
+        logger.info("🛑 All background tasks stopped")
+
+    @tasks.loop(hours=3)
+    async def auto_backup_task(self):
+        """Automatic backup every 3 hours."""
+        try:
+            if hasattr(self.bot, 'backup_service') and self.bot.backup_service:
+                backup_file = await self.bot.backup_service.create_database_backup()
+                if backup_file and hasattr(self.bot, 'github_backup') and self.bot.github_backup:
+                    success, result = self.bot.github_backup.upload_backup_to_github(backup_file)
+                    if success:
+                        logger.info("✅ Automated backup completed successfully")
+                    else:
+                        logger.warning(f"⚠️ Automated backup upload failed: {result}")
+                else:
+                    logger.warning("⚠️ Backup services not available")
+        except Exception as e:
+            logger.error(f"❌ Automated backup failed: {e}")
+
+    @tasks.loop(hours=1)
+    async def cleanup_expired_items(self):
+        """Clean up expired temporary admin roles and name changes."""
+        try:
+            # Clean up expired temp admin roles
+            expired_admins = await self.db.get_expired_temp_admins()
+            for user_id, guild_id in expired_admins:
+                try:
+                    guild = self.bot.get_guild(int(guild_id))
+                    if guild:
+                        member = guild.get_member(int(user_id))
+                        if member:
+                            temp_admin_role = guild.get_role(1393927331101544539)  # Replace with actual role ID
+                            if temp_admin_role and temp_admin_role in member.roles:
+                                await member.remove_roles(temp_admin_role, reason="Temporary admin expired")
+                                logger.info(f"🔄 Removed expired temp admin from {member.display_name}")
+
+                    await self.db.remove_temp_admin(user_id)
+                except Exception as e:
+                    logger.error(f"❌ Error removing temp admin {user_id}: {e}")
+
+            # Clean up expired name changes
+            expired_names = await self.db.get_expired_name_changes()
+            for target_id, original_nick, guild_id in expired_names:
+                try:
+                    guild = self.bot.get_guild(int(guild_id))
+                    if guild:
+                        member = guild.get_member(int(target_id))
+                        if member:
+                            await member.edit(nick=original_nick, reason="Name change card expired")
+                            logger.info(f"🔄 Reverted nickname for {member.display_name}")
+
+                    await self.db.remove_name_change_record(target_id, guild_id)
+                except Exception as e:
+                    logger.error(f"❌ Error reverting name change {target_id}: {e}")
+
+        except Exception as e:
+            logger.error(f"❌ Cleanup task failed: {e}")
+
+    @tasks.loop(hours=24)
+    async def monthly_conversion_check(self):
+        """Check if monthly SP to SS conversion should run."""
+        try:
+            now = datetime.now(timezone.utc)
+            if now.day == 1 and now.hour == 0:  # 1st of month at midnight UTC
+                logger.info("🔄 Starting monthly conversion...")
+
+                # Get all users with SP > 100
+                users = await self.db.get_all_users_with_sp()
+                converted_total = 0
+                user_count = 0
+
+                for user in users:
+                    if user.spirit_points > 100:
+                        conversion_amount = user.spirit_points - 100
+                        user.balance = user.balance + conversion_amount
+                        user.spirit_points = 100
+                        await self.db.update_user(user)
+
+                        # Log transaction
+                        await self.db.add_transaction(
+                            user.id, 'monthly_conversion', conversion_amount, 'balance',
+                            f"Monthly SP to SS conversion"
+                        )
+
+                        converted_total += conversion_amount
+                        user_count += 1
+
+                logger.info(f"✅ Monthly conversion complete: {user_count} users, {converted_total:,} SP converted")
+
+        except Exception as e:
+            logger.error(f"❌ Monthly conversion failed: {e}")
+
+    @tasks.loop(minutes=5)
+    async def health_monitor(self):
+        """Monitor bot health and performance."""
+        try:
+            # Check database connectivity
+            if not await self.db.test_connection():
+                logger.warning("⚠️ Database connection issues detected")
+
+            # Check memory usage (if needed)
+            # Check API rate limits
+            # Log any issues
+
+        except Exception as e:
+            logger.error(f"❌ Health monitor failed: {e}")
+
+    @auto_backup_task.before_loop
+    async def before_auto_backup(self):
+        await self.bot.wait_until_ready()
+
+    @cleanup_expired_items.before_loop
+    async def before_cleanup(self):
+        await self.bot.wait_until_ready()
+
+    @monthly_conversion_check.before_loop
+    async def before_conversion_check(self):
+        await self.bot.wait_until_ready()
+
+    @health_monitor.before_loop
+    async def before_health_monitor(self):
+        await self.bot.wait_until_ready()

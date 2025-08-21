@@ -1,23 +1,26 @@
-"""Leaderboard commands cog."""
+"""Complete leaderboard commands with real data integration."""
 
-from typing import Optional
+from datetime import datetime, timezone
+from typing import Optional, List
+
 import discord
 from discord.ext import commands
-from datetime import datetime, timezone
+
+from src.core.database import DatabaseManager
 
 
 class LeaderboardCog(commands.Cog):
-    """Leaderboard and ranking commands."""
+    """Complete leaderboard and ranking commands."""
 
     def __init__(self, bot):
         self.bot = bot
+        self.db: DatabaseManager = bot.db
 
     @commands.command(name='top')
     @commands.cooldown(1, 10, commands.BucketType.guild)
     async def top_leaderboard(self, ctx: commands.Context) -> None:
         """Display top 10 Spirit Stones holders."""
-        # This would need to be implemented in your database manager
-        # top_users = await self.bot.db.get_leaderboard('balance', 10)
+        top_users = await self.db.get_leaderboard('balance', 10)
 
         embed = discord.Embed(
             title="🏆 **SPIRIT STONES LEADERBOARD**",
@@ -27,15 +30,14 @@ class LeaderboardCog(commands.Cog):
 
         medal_emojis = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
 
-        # Placeholder - replace with actual database query
-        leaderboard_text = "``````"
+        leaderboard_text = ""
+        for i, user_data in enumerate(top_users):
+            user = self.bot.get_user(int(user_data['user_id']))
+            username = user.display_name if user else "Unknown User"
+            leaderboard_text += f"{medal_emojis[i]} **{username}** - `{user_data['balance']:,}` SS\n"
 
-        # Example implementation:
-        # leaderboard_text = ""
-        # for i, user_data in enumerate(top_users):
-        #     user = self.bot.get_user(user_data.id)
-        #     username = user.display_name if user else "Unknown User"
-        #     leaderboard_text += f"{medal_emojis[i]} **{username}** - `{user_data.balance:,}` SS\n"
+        if not leaderboard_text:
+            leaderboard_text = "``````"
 
         embed.add_field(name="💰 **Top Cultivators**", value=leaderboard_text, inline=False)
         embed.set_footer(text="⚡ Rankings updated in real-time")
@@ -46,8 +48,8 @@ class LeaderboardCog(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.guild)
     async def lucky_players(self, ctx: commands.Context) -> None:
         """Show top Spirit Points holders and cosmic energy pool."""
-        # sp_leaders = await self.bot.db.get_leaderboard('spirit_points', 10)
-        # total_sp = sum(user.spirit_points for user in sp_leaders)
+        sp_leaders = await self.db.get_leaderboard('spirit_points', 10)
+        total_sp = sum(user['spirit_points'] for user in sp_leaders)
 
         embed = discord.Embed(
             title="🍀 **COSMIC FORTUNE READING**",
@@ -55,18 +57,19 @@ class LeaderboardCog(commands.Cog):
             color=0x00FF7F
         )
 
-        # Placeholder implementation
-        embed.add_field(
-            name="⚡ **Energy Masters**",
-            value="``````",
-            inline=False
-        )
+        medal_emojis = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
 
-        embed.add_field(
-            name="🌟 **Total Energy Pool**",
-            value="``````",
-            inline=False
-        )
+        energy_text = ""
+        for i, user_data in enumerate(sp_leaders):
+            user = self.bot.get_user(int(user_data['user_id']))
+            username = user.display_name if user else "Unknown User"
+            energy_text += f"{medal_emojis[i]} **{username}** - `{user_data['spirit_points']:,}` SP\n"
+
+        embed.add_field(name="⚡ **Energy Masters**", value=energy_text or "No data", inline=False)
+        embed.add_field(name="🌟 **Total Energy Pool**", value=f"`{total_sp:,} SP`", inline=False)
+        embed.add_field(name="🔮 **Fortune Insight**", 
+                       value="*The cosmic winds bring favorable omens to those who seek power...*", 
+                       inline=False)
 
         embed.set_footer(text="🍀 Fortune favors the bold")
         await ctx.send(embed=embed)
@@ -76,6 +79,7 @@ class LeaderboardCog(commands.Cog):
     async def unlucky_players(self, ctx: commands.Context) -> None:
         """Show biggest SP losers this month."""
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
+        loss_leaders = await self.db.get_monthly_gambling_stats(current_month, 'losses', 10)
 
         embed = discord.Embed(
             title="💀 **HALL OF COSMIC MISFORTUNE**",
@@ -83,18 +87,22 @@ class LeaderboardCog(commands.Cog):
             color=0x8B0000
         )
 
-        # Placeholder - implement with actual gambling stats
-        embed.add_field(
-            name="💸 **Void's Victims**",
-            value="``````",
-            inline=False
-        )
+        skull_emojis = ["💀", "☠️", "👹", "😈", "🔥", "⚡", "💸", "😭", "😱", "🆘"]
 
-        embed.add_field(
-            name="🌑 **Total Devastation**",
-            value="``````",
-            inline=False
-        )
+        loss_text = ""
+        total_losses = 0
+        for i, stats in enumerate(loss_leaders):
+            user = self.bot.get_user(int(stats['user_id']))
+            username = user.display_name if user else "Unknown User"
+            losses = stats['losses']
+            total_losses += losses
+            loss_text += f"{skull_emojis[i]} **{username}** - `{losses:,}` SP lost\n"
+
+        embed.add_field(name="💸 **Void's Victims**", value=loss_text or "No losses yet", inline=False)
+        embed.add_field(name="🌑 **Total Devastation**", value=f"`{total_losses:,} SP`", inline=False)
+        embed.add_field(name="⚠️ **Cosmic Warning**", 
+                       value="*The void grows stronger with each offering - gamble wisely!*", 
+                       inline=False)
 
         embed.set_footer(text=f"💀 Monthly Misfortune Report • {current_month}")
         await ctx.send(embed=embed)
@@ -106,7 +114,9 @@ class LeaderboardCog(commands.Cog):
         user = member or ctx.author
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
 
-        # monthly_stats = await self.bot.db.get_monthly_stats(user.id, current_month)
+        monthly_stats = await self.db.get_monthly_gambling_stats(current_month, 'losses', 100)
+        user_stats = next((s for s in monthly_stats if s['user_id'] == str(user.id)), 
+                         {'wins': 0, 'losses': 0, 'games_played': 0})
 
         embed = discord.Embed(
             title=f"💸 **{user.display_name.upper()}'S VOID TRIBUTE**",
@@ -114,10 +124,31 @@ class LeaderboardCog(commands.Cog):
             color=0xFF4500
         )
 
-        # Placeholder implementation
-        embed.add_field(name="💀 **Losses**", value="``````", inline=True)
-        embed.add_field(name="🏆 **Wins**", value="``````", inline=True)
-        embed.add_field(name="⚖️ **Net**", value="``````", inline=False)
+        embed.add_field(name="💀 **Losses**", value=f"`{user_stats['losses']:,} SP`", inline=True)
+        embed.add_field(name="🏆 **Wins**", value=f"`{user_stats['wins']:,} SP`", inline=True)
+
+        net_result = user_stats['wins'] - user_stats['losses']
+        net_color = "+" if net_result >= 0 else ""
+        embed.add_field(name="⚖️ **Net Result**", value=f"`{net_color}{net_result:,} SP`", inline=False)
+
+        # Risk assessment
+        if user_stats['games_played'] > 0:
+            loss_rate = (user_stats['losses'] / user_stats['games_played']) * 100
+            if loss_rate > 70:
+                risk_level = "🔴 **EXTREME RISK**"
+            elif loss_rate > 50:
+                risk_level = "🟠 **HIGH RISK**"
+            elif loss_rate > 30:
+                risk_level = "🟡 **MODERATE RISK**"
+            else:
+                risk_level = "🟢 **LOW RISK**"
+        else:
+            risk_level = "⚪ **NO DATA**"
+
+        embed.add_field(name="📊 **Risk Assessment**", value=risk_level, inline=False)
+        embed.add_field(name="🔮 **Cosmic Insight**", 
+                       value="*The universe watches your gambling journey...*", 
+                       inline=False)
 
         embed.set_thumbnail(url=user.display_avatar.url)
         embed.set_footer(text=f"📅 {current_month} • Gamble responsibly")

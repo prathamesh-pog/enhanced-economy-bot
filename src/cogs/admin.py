@@ -513,6 +513,56 @@ class AdminCog(commands.Cog):
 
         await message.edit(embed=embed)
 
+    @commands.command(name='sendsp')
+    @commands.cooldown(1, 5, commands.BucketType.user)
+    async def send_spirit_points(self, ctx: commands.Context, member: discord.Member, amount: int) -> None:
+        """Send Spirit Points to another user (Owner only)."""
+        # Check if user has Owner role
+        OWNER_ROLE_ID = 1393074903716073582  # Replace with your actual owner role ID
+
+        if not any(role.id == OWNER_ROLE_ID for role in ctx.author.roles):
+            embed = discord.Embed(
+                title="👑 **OWNER ACCESS REQUIRED** 👑",
+                description="``````",
+                color=0xFF0000
+            )
+            await ctx.send(embed=embed)
+            return
+
+        if amount <= 0 or amount > 1_000_000:
+            await ctx.send("❌ Invalid amount. Range: 1-1,000,000 SP", delete_after=10)
+            return
+
+        if member.bot:
+            await ctx.send("❌ Cannot grant SP to bots.", delete_after=10)
+            return
+
+        user = await self.bot.db.get_user(member.id)
+        old_sp = user.spirit_points
+        user.spirit_points = user.spirit_points + amount
+        await self.bot.db.update_user(user)
+
+        # Log transaction
+        await self.bot.db.add_transaction(
+            member.id, 'owner_sp_grant', amount, 'spirit_points',
+            f"SP grant by Owner {ctx.author.display_name}"
+        )
+
+        embed = discord.Embed(
+            title="👑 **DIVINE SP BLESSING GRANTED** 👑",
+            description="``````",
+            color=0x9932CC
+        )
+
+        embed.add_field(name="👑 **Supreme Owner**", value=ctx.author.display_name, inline=True)
+        embed.add_field(name="🎯 **Blessed Recipient**", value=member.display_name, inline=True)
+        embed.add_field(name="⚡ **Spirit Points Granted**", value=f"+{amount:,} SP", inline=False)
+        embed.add_field(name="🔋 **New SP Balance**", value=f"{user.spirit_points:,} SP", inline=False)
+
+        embed.set_footer(text=f"Previous: {old_sp:,} SP • Owner Privilege System")
+        embed.timestamp = datetime.now(timezone.utc)
+        await ctx.send(embed=embed)
+
 
 async def setup(bot):
     await bot.add_cog(AdminCog(bot))

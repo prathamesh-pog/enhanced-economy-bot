@@ -1,12 +1,13 @@
 """Database management with connection pooling and migrations."""
 
 import logging
-from typing import Optional, AsyncGenerator
+from typing import Optional, AsyncGenerator, List, Dict, Any
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from src.core.config import DatabaseConfig
 from src.models.user import Base, User, Transaction
@@ -41,9 +42,39 @@ class DatabaseManager:
                 expire_on_commit=False
             )
 
-            # Create tables
+            # Create tables including additional tables
             async with self.engine.begin() as conn:
                 await conn.run_sync(Base.metadata.create_all)
+
+                # Create additional tables for shop functionality
+                await conn.execute(text('''
+                    CREATE TABLE IF NOT EXISTS nickname_locks (
+                        user_id INTEGER PRIMARY KEY,
+                        locked_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    )
+                '''))
+
+                await conn.execute(text('''
+                    CREATE TABLE IF NOT EXISTS temp_admins (
+                        user_id INTEGER PRIMARY KEY,
+                        expires_at DATETIME,
+                        guild_id INTEGER,
+                        granted_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    )
+                '''))
+
+                await conn.execute(text('''
+                    CREATE TABLE IF NOT EXISTS name_change_cards (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        owner_id INTEGER,
+                        target_id INTEGER,
+                        original_nickname TEXT,
+                        new_nickname TEXT,
+                        expires_at DATETIME,
+                        guild_id INTEGER,
+                        used_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    )
+                '''))
 
             self.logger.info("✅ Database initialized successfully")
 
@@ -84,8 +115,7 @@ class DatabaseManager:
     async def update_user(self, user: User) -> None:
         """Update user in database."""
         async with self.get_session() as session:
-            # Merge the user object into the session
-            await session.merge(user)
+            session.add(user)
 
     async def add_transaction(self, user_id: int, transaction_type: str, 
                             amount: int, currency: str, description: Optional[str] = None) -> None:
@@ -100,11 +130,186 @@ class DatabaseManager:
             )
             session.add(transaction)
 
+    # ===== NICKNAME LOCK FUNCTIONS =====
+    async def add_nickname_lock(self, user_id: int) -> bool:
+        """Add nickname lock for user."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('INSERT OR REPLACE INTO nickname_locks (user_id) VALUES (:user_id)'), 
+                    {'user_id': user_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error adding nickname lock: {e}")
+            return False
+
+    async def remove_nickname_lock(self, user_id: int) -> bool:
+        """Remove nickname lock for user."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('DELETE FROM nickname_locks WHERE user_id = :user_id'), 
+                    {'user_id': user_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error removing nickname lock: {e}")
+            return False
+
+    async def is_nickname_locked(self, user_id: int) -> bool:
+        """Check if user has nickname lock."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT user_id FROM nickname_locks WHERE user_id = :user_id'), 
+                    {'user_id': user_id}
+                )
+                return result.fetchone() is not None
+        except Exception:
+            return False
+
+    # ===== TEMP ADMIN FUNCTIONS =====
+    async def add_temp_admin(self, user_id: int, expires_at: str, guild_id: int) -> bool:
+        """Add temporary admin record."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('''INSERT OR REPLACE INTO temp_admins 
+                           (user_id, expires_at, guild_id) VALUES (:user_id, :expires_at, :guild_id)'''),
+                    {'user_id': user_id, 'expires_at': expires_at, 'guild_id': guild_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error adding temp admin: {e}")
+            return False
+
+    async def get_expired_temp_admins(self) -> List[tuple]:
+        """Get all expired temporary admin records."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT user_id, guild_id FROM temp_admins WHERE expires_at < :now'),
+                    {'now': datetime.now(timezone.utc).isoformat()}
+                )
+                return result.fetchall()
+        except Exception:
+            return []
+
+    async def remove_temp_admin(self, user_id: int) -> bool:
+        """Remove temporary admin record."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('DELETE FROM temp_admins WHERE user_id = :user_id'), 
+                    {'user_id': user_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error removing temp admin: {e}")
+            return False
+
+    # ===== GAMBLING STATS FUNCTIONS =====
+    async def update_gambling_stats(self, user_id: int, month: Optional[str] = None, wins: int = 0, losses: int = 0) -> bool:
+        """Update monthly gambling statistics."""
+        if not month:
+            month = datetime.now(timezone.utc).strftime("%Y-%m")
+
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('''INSERT OR REPLACE INTO monthly_stats (user_id, month, wins, losses, games_played)
+                           VALUES (:user_id, :month, 
+                                   COALESCE((SELECT wins FROM monthly_stats WHERE user_id = :user_id2 AND month = :month2), 0) + :wins,
+                                   COALESCE((SELECT losses FROM monthly_stats WHERE user_id = :user_id3 AND month = :month3), 0) + :losses,
+                                   COALESCE((SELECT games_played FROM monthly_stats WHERE user_id = :user_id4 AND month = :month4), 0) + 1)'''),
+                    {'user_id': user_id, 'month': month, 'user_id2': user_id, 'month2': month, 'wins': wins,
+                     'user_id3': user_id, 'month3': month, 'losses': losses, 'user_id4': user_id, 'month4': month}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error updating gambling stats: {e}")
+            return False
+
+    # ===== LEADERBOARD FUNCTIONS =====
+    async def get_leaderboard(self, field: str = 'balance', limit: int = 10) -> List[Dict[str, Any]]:
+        """Get leaderboard data."""
+        try:
+            async with self.get_session() as session:
+                if field in ['balance', 'spirit_points']:
+                    result = await session.execute(
+                        text(f'SELECT id, {field} FROM users ORDER BY {field} DESC LIMIT :limit'),
+                        {'limit': limit}
+                    )
+                    return [{'user_id': str(row[0]), field: row[15]} for row in result.fetchall()]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting leaderboard: {e}")
+            return []
+
+    async def get_monthly_gambling_stats(self, month: Optional[str] = None, order_by: str = 'losses', limit: int = 10) -> List[Dict[str, Any]]:
+        """Get monthly gambling statistics leaderboard."""
+        if not month:
+            month = datetime.now(timezone.utc).strftime("%Y-%m")
+
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text(f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {order_by} DESC LIMIT :limit'),
+                    {'month': month, 'limit': limit}
+                )
+                return [{'user_id': str(row[0]), 'wins': row[15], 'losses': row[16], 'games_played': row[17]} 
+                        for row in result.fetchall()]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting gambling stats: {e}")
+            return []
+
+    # ===== NAME CHANGE FUNCTIONS =====
+    async def add_name_change_card(self, owner_id: int, target_id: int, original_nick: str, new_nick: str, expires_at: str, guild_id: int) -> bool:
+        """Add name change card usage record."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('''INSERT INTO name_change_cards 
+                           (owner_id, target_id, original_nickname, new_nickname, expires_at, guild_id)
+                           VALUES (:owner_id, :target_id, :original_nick, :new_nick, :expires_at, :guild_id)'''),
+                    {'owner_id': owner_id, 'target_id': target_id, 'original_nick': original_nick, 
+                     'new_nick': new_nick, 'expires_at': expires_at, 'guild_id': guild_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error adding name change card: {e}")
+            return False
+
+    async def get_expired_name_changes(self) -> List[tuple]:
+        """Get all expired name change records."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT target_id, original_nickname, guild_id FROM name_change_cards WHERE expires_at < :now'),
+                    {'now': datetime.now(timezone.utc).isoformat()}
+                )
+                return result.fetchall()
+        except Exception:
+            return []
+
+    async def remove_name_change_record(self, target_id: int, guild_id: int) -> bool:
+        """Remove name change record after revert."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('DELETE FROM name_change_cards WHERE target_id = :target_id AND guild_id = :guild_id'),
+                    {'target_id': target_id, 'guild_id': guild_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error removing name change record: {e}")
+            return False
+
     async def check_integrity(self) -> bool:
         """Check database integrity."""
         try:
             async with self.get_session() as session:
-                await session.execute(select(1))
+                await session.execute(text('SELECT 1'))
             return True
         except Exception as e:
             self.logger.error(f"Database integrity check failed: {e}")

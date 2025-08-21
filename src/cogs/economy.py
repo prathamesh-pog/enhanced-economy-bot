@@ -1,4 +1,3 @@
-
 """Economy commands with proper error handling and rate limiting."""
 
 from datetime import datetime, timedelta, timezone
@@ -20,9 +19,15 @@ class EconomyCog(commands.Cog):
         self.cooldowns = CooldownManager()
 
     @commands.command(name='daily')
-    @commands.cooldown(1, 86400, commands.BucketType.user)  # 24 hours
+    @commands.guild_only()  # Ensures ctx.author is Member
+    @commands.cooldown(1, 86400, commands.BucketType.user)
     async def claim_daily(self, ctx: commands.Context) -> None:
         """Claim daily reward."""
+        # Ensure we're in a guild and author is a Member
+        if not isinstance(ctx.author, discord.Member):
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user = await self.db.get_user(ctx.author.id)
 
         if not user.can_claim_daily():
@@ -43,7 +48,7 @@ class EconomyCog(commands.Cog):
         base_reward = 300
         role_bonus = 0
 
-        # Calculate reward based on Discord member roles
+        # Now ctx.author has .roles attribute since it's a Member
         role_ids = [role.id for role in ctx.author.roles]
         if 1397799884790169771 in role_ids:  # Admin
             role_bonus = 100
@@ -59,15 +64,13 @@ class EconomyCog(commands.Cog):
             total_reward *= 2
             user.daily_streak = 0  # Reset after bonus
 
-        # Apply reward - access the actual value, not the Column
-        current_sp = getattr(user, 'spirit_points', 0) or 0
-        user.spirit_points = current_sp + total_reward
+        # Update user data - now these are normal int attributes
+        user.spirit_points = user.spirit_points + total_reward
         await self.db.update_user(user)
 
-        # Log transaction - use the actual ID value
-        user_id = getattr(user, 'id', ctx.author.id)
+        # Log transaction
         await self.db.add_transaction(
-            user_id, 
+            ctx.author.id,
             'daily_reward', 
             total_reward, 
             'spirit_points',
@@ -81,8 +84,7 @@ class EconomyCog(commands.Cog):
             color=0x4169e1
         )
 
-        current_sp = getattr(user, 'spirit_points', 0) or 0
-        embed.add_field(name="Current Balance", value=f"{current_sp:,} SP", inline=True)
+        embed.add_field(name="Current Balance", value=f"{user.spirit_points:,} SP", inline=True)
         embed.add_field(name="Streak", value=f"{streak}/5", inline=True)
 
         if role_bonus:
@@ -112,11 +114,11 @@ class EconomyCog(commands.Cog):
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
         """Check Spirit Stones balance with wealth tiers."""
-        user = member or ctx.author
-        user_data = await self.bot.db.get_user(user.id)
+        user_target = member or ctx.author
+        user_data = await self.db.get_user(user_target.id)
         balance = user_data.balance
 
-        # Wealth tier determination
+        # Wealth tier determination - now balance is a regular int
         if balance >= 100000:
             tier, tier_color, tier_emoji = "LEGEND", 0xFFD700, "🏆"
         elif balance >= 50000:
@@ -129,18 +131,26 @@ class EconomyCog(commands.Cog):
             tier, tier_color, tier_emoji = "BEGINNER", 0x708090, "🔰"
 
         embed = discord.Embed(
-            title=f"💰 **{user.display_name.upper()}'S TREASURY**",
+            title=f"💰 **{user_target.display_name.upper()}'S TREASURY**",
             color=tier_color
         )
 
         embed.add_field(name="💎 **Spirit Stones**", value=f"`{balance:,} SS`", inline=True)
         embed.add_field(name="🏅 **Wealth Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
-        embed.add_field(name="📊 **Progress**", 
-                       value="```\nWealth tier progress\n```", 
-                       inline=False)
 
-        embed.set_thumbnail(url=user.display_avatar.url)
-        embed.set_footer(text=f"💫 Wealth transcends understanding • ID: {user.id}")
+        # Progress calculation
+        next_requirements = [5000, 20000, 50000, 100000]
+        next_tier = next((req for req in next_requirements if balance < req), 100000)
+        progress_percent = min((balance / next_tier) * 100, 100) if balance < 100000 else 100
+
+        embed.add_field(
+            name="📊 **Progress**", 
+            value=f"``````", 
+            inline=False
+        )
+
+        embed.set_thumbnail(url=user_target.display_avatar.url)
+        embed.set_footer(text=f"💫 Wealth transcends understanding • ID: {user_target.id}")
 
         await ctx.send(embed=embed)
 
@@ -148,11 +158,11 @@ class EconomyCog(commands.Cog):
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
         """Check Spirit Points balance with energy tiers."""
-        user = member or ctx.author
-        user_data = await self.bot.db.get_user(user.id)
+        user_target = member or ctx.author
+        user_data = await self.db.get_user(user_target.id)
         sp = user_data.spirit_points
 
-        # Energy tier determination
+        # Energy tier determination - now sp is a regular int
         if sp >= 50000:
             tier, tier_color, tier_emoji = "STORM", 0xFF1493, "⚡"
         elif sp >= 25000:
@@ -165,18 +175,26 @@ class EconomyCog(commands.Cog):
             tier, tier_color, tier_emoji = "SPARK", 0x20B2AA, "✨"
 
         embed = discord.Embed(
-            title=f"⚡ **{user.display_name.upper()}'S ENERGY CORE**",
+            title=f"⚡ **{user_target.display_name.upper()}'S ENERGY CORE**",
             color=tier_color
         )
 
         embed.add_field(name="⚡ **Spirit Points**", value=f"`{sp:,} SP`", inline=True)
         embed.add_field(name="🔋 **Energy Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
-        embed.add_field(name="🌊 **Flow Rate**", 
-                       value="```\nEnergy flow analysis\n```", 
-                       inline=False)
 
-        embed.set_thumbnail(url=user.display_avatar.url)
-        embed.set_footer(text=f"🌊 Energy is the source of creation • {user.display_name}")
+        # Energy flow calculation
+        next_requirements = [2000, 10000, 25000, 50000]
+        next_tier = next((req for req in next_requirements if sp < req), 50000)
+        flow_percent = min((sp / next_tier) * 100, 100) if sp < 50000 else 100
+
+        embed.add_field(
+            name="🌊 **Flow Rate**", 
+            value=f"``````", 
+            inline=False
+        )
+
+        embed.set_thumbnail(url=user_target.display_avatar.url)
+        embed.set_footer(text=f"🌊 Energy is the source of creation • {user_target.display_name}")
 
         await ctx.send(embed=embed)
 
@@ -184,7 +202,7 @@ class EconomyCog(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
         """Convert Spirit Points to Spirit Stones at 1:1 ratio."""
-        user_data = await self.bot.db.get_user(ctx.author.id)
+        user_data = await self.db.get_user(ctx.author.id)
 
         if amount.lower() == "all":
             exchange_amount = user_data.spirit_points
@@ -201,32 +219,26 @@ class EconomyCog(commands.Cog):
         if exchange_amount > user_data.spirit_points:
             embed = discord.Embed(
                 title="🚫 **INSUFFICIENT ENERGY**",
-                description="```\nNot enough Spirit Points to exchange\n```",
+                description=f"``````",
                 color=0xFF4500
             )
             await ctx.send(embed=embed)
             return
 
-        # Perform exchange
-        old_sp = user_data.spirit_points
-        old_ss = user_data.balance
-        new_sp = old_sp - exchange_amount
-        new_ss = old_ss + exchange_amount
-
-        # Update database
-        user_data.spirit_points = new_sp
-        user_data.balance = new_ss
-        await self.bot.db.update_user(user_data)
+        # Perform exchange - now these are normal int assignments
+        user_data.spirit_points = user_data.spirit_points - exchange_amount
+        user_data.balance = user_data.balance + exchange_amount
+        await self.db.update_user(user_data)
 
         # Log transaction
-        await self.bot.db.add_transaction(
+        await self.db.add_transaction(
             ctx.author.id, 'exchange', exchange_amount, 'spirit_points',
             f"Exchanged {exchange_amount} SP to SS"
         )
 
         embed = discord.Embed(
             title="🔄 **ENERGY TRANSMUTATION COMPLETE**",
-            description="```\nSuccessfully converted Spirit Points to Spirit Stones\n```",
+            description="``````",
             color=0x9932CC
         )
 
@@ -237,7 +249,7 @@ class EconomyCog(commands.Cog):
         )
         embed.add_field(
             name="📊 **New Balances**",
-            value=f"SP: {new_sp:,} | SS: {new_ss:,}",
+            value=f"``````",
             inline=False
         )
 
