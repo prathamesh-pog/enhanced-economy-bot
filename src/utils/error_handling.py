@@ -15,8 +15,19 @@ def safe_command(func: Callable) -> Callable:
     """Decorator to add comprehensive error handling to commands."""
     @functools.wraps(func)
     async def wrapper(*args, **kwargs):
-        # FIXED: ctx is always the first argument after self in command methods
-        ctx = args[1] if len(args) > 1 and hasattr(args, 'bot') else args
+        # Extract context properly - ctx is the first argument for standalone commands,
+        # or second argument for methods (after self)
+        ctx = None
+        if len(args) >= 2 and hasattr(args[1], 'send'):
+            # Method in a cog class (self, ctx, ...)
+            ctx = args[1]
+        elif len(args) >= 1 and hasattr(args[0], 'send'):
+            # Standalone command function (ctx, ...)
+            ctx = args[0]
+        
+        if ctx is None:
+            # If we can't find a valid context, just run the function normally
+            return await func(*args, **kwargs)
 
         try:
             await func(*args, **kwargs)
@@ -121,38 +132,35 @@ class GlobalErrorHandler(commands.Cog):
             if similar:
                 embed = discord.Embed(
                     title="❓ **UNKNOWN COMMAND**",
-                    description=f"``````",
+                    description=f"Did you mean: {', '.join(similar[:3])}?",
                     color=0xFFAA00
                 )
                 await ctx.send(embed=embed, delete_after=10)
             return
 
         elif isinstance(error, commands.MissingPermissions):
-            # FIXED: Use the variable
             missing_perms = ', '.join(error.missing_permissions)
             embed = discord.Embed(
                 title="🚫 **INSUFFICIENT PERMISSIONS**",
-                description=f"``````",
+                description=f"You need: {missing_perms}",
                 color=0xFF0000
             )
             await ctx.send(embed=embed, delete_after=10)
 
         elif isinstance(error, commands.BotMissingPermissions):
-            # FIXED: Use the variable
             missing_perms = ', '.join(error.missing_permissions)
             embed = discord.Embed(
                 title="🤖 **BOT MISSING PERMISSIONS**",
-                description=f"``````",
+                description=f"Bot needs: {missing_perms}",
                 color=0xFF6B00
             )
             await ctx.send(embed=embed, delete_after=15)
 
         elif isinstance(error, commands.CommandOnCooldown):
-            # FIXED: Use the variable
             time_left = round(error.retry_after, 1)
             embed = discord.Embed(
                 title="⏰ **COMMAND COOLDOWN**",
-                description=f"``````",
+                description=f"Try again in {time_left}s",
                 color=0xFF6B47
             )
             await ctx.send(embed=embed, delete_after=10)
@@ -161,7 +169,7 @@ class GlobalErrorHandler(commands.Cog):
         elif isinstance(error, commands.MissingRequiredArgument):
             embed = discord.Embed(
                 title="❌ **MISSING ARGUMENT**",
-                description=f"``````",
+                description=f"Missing required argument: {error.param.name}",
                 color=0xFF4500
             )
             await ctx.send(embed=embed, delete_after=10)
@@ -169,7 +177,7 @@ class GlobalErrorHandler(commands.Cog):
         elif isinstance(error, commands.BadArgument):
             embed = discord.Embed(
                 title="⚠️ **INVALID ARGUMENT**",
-                description=f"``````",
+                description="Please check your command arguments",
                 color=0xFFAA00
             )
             await ctx.send(embed=embed, delete_after=10)
@@ -180,7 +188,7 @@ class GlobalErrorHandler(commands.Cog):
 
             embed = discord.Embed(
                 title="💥 **UNEXPECTED ERROR**",
-                description="``````",
+                description="An unexpected error occurred",
                 color=0xFF0000
             )
             embed.add_field(name="🆘 **Support**", 
