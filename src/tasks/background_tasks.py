@@ -1,8 +1,7 @@
 """Background tasks for bot maintenance."""
 
-import asyncio
 import logging
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timezone
 from discord.ext import tasks
 
 logger = logging.getLogger(__name__)
