@@ -42,13 +42,12 @@ class EconomyCog(commands.Cog):
         base_reward = 300
         role_bonus = 0
 
-        # Fix: Access roles from member object, not User model
-        if hasattr(ctx.author, 'roles'):
-            role_ids = [role.id for role in ctx.author.roles]
-            if 1397799884790169771 in role_ids:  # Admin
-                role_bonus = 100
-            elif any(role_id in role_ids for role_id in [1393927051685400790, 1393289422241271940]):  # HMW/Booster
-                role_bonus = 50
+        # Calculate reward based on Discord member roles
+        role_ids = [role.id for role in ctx.author.roles]
+        if 1397799884790169771 in role_ids:  # Admin
+            role_bonus = 100
+        elif any(role_id in role_ids for role_id in [1393927051685400790, 1393289422241271940]):  # HMW/Booster
+            role_bonus = 50
 
         # Update streak
         streak = user.update_daily_streak()
@@ -59,13 +58,15 @@ class EconomyCog(commands.Cog):
             total_reward *= 2
             user.daily_streak = 0  # Reset after bonus
 
-        # Apply reward
-        user.spirit_points += total_reward
+        # Apply reward - access the actual value, not the Column
+        current_sp = getattr(user, 'spirit_points', 0) or 0
+        user.spirit_points = current_sp + total_reward
         await self.db.update_user(user)
 
-        # Log transaction
+        # Log transaction - use the actual ID value
+        user_id = getattr(user, 'id', ctx.author.id)
         await self.db.add_transaction(
-            user.id, 
+            user_id, 
             'daily_reward', 
             total_reward, 
             'spirit_points',
@@ -79,7 +80,8 @@ class EconomyCog(commands.Cog):
             color=0x4169e1
         )
 
-        embed.add_field(name="Current Balance", value=f"{user.spirit_points:,} SP", inline=True)
+        current_sp = getattr(user, 'spirit_points', 0) or 0
+        embed.add_field(name="Current Balance", value=f"{current_sp:,} SP", inline=True)
         embed.add_field(name="Streak", value=f"{streak}/5", inline=True)
 
         if role_bonus:
@@ -106,8 +108,8 @@ class EconomyCog(commands.Cog):
         await ctx.send(embed=embed)
 
 @commands.command(name='ssbal')
-@commands.cooldown(1, 3, commands.BucketType.user)
-async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
     """Check Spirit Stones balance with wealth tiers."""
     user = member or ctx.author
     user_data = await self.bot.db.get_user(user.id)
@@ -142,8 +144,8 @@ async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[di
     await ctx.send(embed=embed)
 
 @commands.command(name='spbal')
-@commands.cooldown(1, 3, commands.BucketType.user)
-async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+    @commands.cooldown(1, 3, commands.BucketType.user)
+    async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
     """Check Spirit Points balance with energy tiers."""
     user = member or ctx.author
     user_data = await self.bot.db.get_user(user.id)
@@ -178,8 +180,8 @@ async def spirit_points_balance(self, ctx: commands.Context, member: Optional[di
     await ctx.send(embed=embed)
 
 @commands.command(name='exchange')
-@commands.cooldown(1, 10, commands.BucketType.user)
-async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
+    @commands.cooldown(1, 10, commands.BucketType.user)
+    async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
     """Convert Spirit Points to Spirit Stones at 1:1 ratio."""
     user_data = await self.bot.db.get_user(ctx.author.id)
 
