@@ -1,6 +1,5 @@
 """Economy commands with proper error handling and rate limiting."""
 
-import asyncio
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -8,9 +7,7 @@ import discord
 from discord.ext import commands
 
 from src.core.database import DatabaseManager
-from src.models.user import User
 from src.utils.cooldowns import CooldownManager
-from src.utils.validators import validate_amount
 
 
 class EconomyCog(commands.Cog):
@@ -45,11 +42,13 @@ class EconomyCog(commands.Cog):
         base_reward = 300
         role_bonus = 0
 
-        role_ids = [role.id for role in ctx.author.roles]
-        if 1397799884790169771 in role_ids:  # Admin
-            role_bonus = 100
-        elif any(role_id in role_ids for role_id in [1393927051685400790, 1393289422241271940]):  # HMW/Booster
-            role_bonus = 50
+        # Fix: Access roles from member object, not User model
+        if hasattr(ctx.author, 'roles'):
+            role_ids = [role.id for role in ctx.author.roles]
+            if 1397799884790169771 in role_ids:  # Admin
+                role_bonus = 100
+            elif any(role_id in role_ids for role_id in [1393927051685400790, 1393289422241271940]):  # HMW/Booster
+                role_bonus = 50
 
         # Update streak
         streak = user.update_daily_streak()
@@ -134,7 +133,7 @@ async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[di
     embed.add_field(name="💎 **Spirit Stones**", value=f"`{balance:,} SS`", inline=True)
     embed.add_field(name="🏅 **Wealth Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
     embed.add_field(name="📊 **Progress**", 
-                   value=f"``````", 
+                   value="```\nWealth tier progress\n```", 
                    inline=False)
 
     embed.set_thumbnail(url=user.display_avatar.url)
@@ -170,7 +169,7 @@ async def spirit_points_balance(self, ctx: commands.Context, member: Optional[di
     embed.add_field(name="⚡ **Spirit Points**", value=f"`{sp:,} SP`", inline=True)
     embed.add_field(name="🔋 **Energy Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
     embed.add_field(name="🌊 **Flow Rate**", 
-                   value=f"``````", 
+                   value="```\nEnergy flow analysis\n```", 
                    inline=False)
 
     embed.set_thumbnail(url=user.display_avatar.url)
@@ -199,7 +198,7 @@ async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
     if exchange_amount > user_data.spirit_points:
         embed = discord.Embed(
             title="🚫 **INSUFFICIENT ENERGY**",
-            description=f"``````",
+            description="```\nNot enough Spirit Points to exchange\n```",
             color=0xFF4500
         )
         await ctx.send(embed=embed)
@@ -224,7 +223,7 @@ async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
 
     embed = discord.Embed(
         title="🔄 **ENERGY TRANSMUTATION COMPLETE**",
-        description="``````",
+        description="```\nSuccessfully converted Spirit Points to Spirit Stones\n```",
         color=0x9932CC
     )
 
@@ -235,7 +234,7 @@ async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
     )
     embed.add_field(
         name="📊 **New Balances**",
-        value=f"``````",
+        value=f"SP: {new_sp:,} | SS: {new_ss:,}",
         inline=False
     )
 
