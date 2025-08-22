@@ -415,6 +415,83 @@ class UtilityCog(commands.Cog):
 
         await ctx.send(embed=embed)
 
+    @commands.command(name='backupstatus')
+    @commands.cooldown(1, 30, commands.BucketType.guild)
+    async def backup_status(self, ctx: commands.Context) -> None:
+        """📊 Monitor the cosmic backup system status! 📊"""
+        if not hasattr(self.bot, 'backup_service') or not self.bot.backup_service:
+            embed = discord.Embed(
+                title="❌ **BACKUP SERVICE OFFLINE**",
+                description="``````",
+                color=0xFF0000
+            )
+            await ctx.send(embed=embed)
+            return
+
+        try:
+            status = await self.bot.backup_service.get_backup_status()
+
+            embed = discord.Embed(
+                title="📊🛡️ **COSMIC BACKUP SYSTEM STATUS** 🛡️📊",
+                description="``````",
+                color=0x4169E1
+            )
+
+            # Scheduler status
+            scheduler_status = "🟢 ACTIVE" if status['scheduler_running'] else "🔴 OFFLINE"
+            embed.add_field(
+                name="⏰ **SCHEDULED BACKUP SERVICE**",
+                value="``````".format(scheduler_status),
+                inline=True
+            )
+
+            # Next backup info
+            embed.add_field(
+                name="📅 **NEXT SCHEDULED BACKUP**",
+                value="``````".format(
+                    status['next_backup'].split('T')[1][:5] + ' UTC',
+                    status['time_until_next'].split('.')
+                ),
+                inline=True
+            )
+
+            # Last backup info
+            if status['last_backup']:
+                last_backup_str = status['last_backup'].split('T')
+                last_backup_display = f"{last_backup_str} {last_backup_str[:5]} UTC"
+            else:
+                last_backup_display = "No backups yet"
+
+            embed.add_field(
+                name="💾 **LAST BACKUP COMPLETED**",
+                value="``````".format(last_backup_display),
+                inline=True
+            )
+
+            # Emergency backup status
+            emergency_status = "✅ ENABLED" if status['emergency_backup_enabled'] else "❌ DISABLED"
+            embed.add_field(
+                name="🚨 **EMERGENCY BACKUP**",
+                value="``````".format(emergency_status, status['cooldown_hours']),
+                inline=True
+            )
+
+            embed.add_field(
+                name="🛡️ **PROTECTION FEATURES**",
+                value="``````",
+                inline=False
+            )
+
+            embed.set_footer(text="💫 Your data is eternally protected • Professional backup guarantee! 💫")
+            await ctx.send(embed=embed)
+
+        except Exception as e:
+            embed = discord.Embed(
+                title="❌ **BACKUP STATUS ERROR**",
+                description="``````".format(str(e)),
+                color=0xFF0000
+            )
+            await ctx.send(embed=embed)
 
 async def setup(bot):
     """Setup function for the cog."""

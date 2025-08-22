@@ -1,4 +1,4 @@
-"""Main entry point for Spirit Bot Enterprise Edition."""
+"""Main entry point for Spirit Bot Enterprise Edition with Enhanced Backup."""
 
 import asyncio
 import logging
@@ -15,9 +15,10 @@ from src.core.database import DatabaseManager
 from src.core.config import DatabaseConfig
 from src.tasks.background_tasks import BackgroundTasks
 from src.web.app import create_flask_app, run_flask_app
+from src.services.backup_service import EnhancedGitHubBackupService
 
 from dotenv import load_dotenv
-load_dotenv()  # Add this line after imports
+load_dotenv()
 
 # Configure logging
 logging.basicConfig(
@@ -33,19 +34,20 @@ logger = logging.getLogger(__name__)
 
 # Bot configuration
 BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN', 'YOUR_BOT_TOKEN_HERE')
-DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///spirit_bot.db')
+DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///spirit_bot.db')
 
 # Discord bot setup
 intents = discord.Intents.all()
 
 
 class SpiritBot(commands.Bot):
-    """Enhanced Discord bot with enterprise features."""
+    """Enhanced Discord bot with enterprise features and scheduled backups."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.db = None
         self.background_tasks = None
+        self.backup_service = None
         self.flask_thread = None
         self.start_time = datetime.now(timezone.utc)
 
@@ -59,19 +61,40 @@ class SpiritBot(commands.Bot):
         await self.db.initialize()
         logger.info("✅ Database initialized")
 
+        # Initialize enhanced backup service
+        try:
+            backup_settings = self.create_backup_settings()
+            self.backup_service = EnhancedGitHubBackupService(backup_settings)
+            await self.backup_service.start_scheduled_backups()
+            logger.info("✅ Enhanced backup service initialized with fixed schedule")
+        except Exception as e:
+            logger.error(f"❌ Failed to initialize backup service: {e}")
+            logger.warning("⚠️ Bot will continue without backup service")
+
         # Initialize background tasks
         self.background_tasks = BackgroundTasks(self)
         logger.info("✅ Background tasks initialized")
 
-        # Start Flask web server and store reference
+        # Start Flask web server
         flask_app = create_flask_app(self)
         self.flask_thread = run_flask_app(host='0.0.0.0', port=8000)
-        # Store flask_app in bot instance to avoid unused variable warning
         self.flask_app = flask_app
         logger.info("🌐 Flask web server started on http://0.0.0.0:8000")
 
         # Load all cogs
         await self.load_all_cogs()
+
+    def create_backup_settings(self):
+        """Create settings object for backup service."""
+        class DatabaseSettings:
+            def __init__(self, url: str):
+                self.url = url
+
+        class BackupSettings:
+            def __init__(self, db_url: str):
+                self.database = DatabaseSettings(db_url)
+
+        return BackupSettings(DATABASE_URL)
 
     async def load_all_cogs(self):
         """Load all bot cogs."""
@@ -97,12 +120,10 @@ class SpiritBot(commands.Bot):
 
     async def on_ready(self):
         """Called when bot is ready."""
-        # FIXED: Check if self.user is not None before accessing .name
         bot_name = self.user.name if self.user else "Unknown Bot"
         logger.info(f"🤖 {bot_name} is ready!")
         logger.info(f"🏰 Connected to {len(self.guilds)} guilds")
 
-        # FIXED: Safely handle guild member count with None values
         total_members = sum(guild.member_count or 0 for guild in self.guilds)
         logger.info(f"👥 Serving {total_members} users")
 
@@ -110,6 +131,29 @@ class SpiritBot(commands.Bot):
         if self.background_tasks:
             self.background_tasks.start_all_tasks()
             logger.info("🔄 Background tasks started")
+
+        # Log backup service status
+        if self.backup_service:
+            try:
+                status = await self.backup_service.get_backup_status()
+                if status['scheduler_running']:
+                    next_backup_time = status['time_until_next']
+                    logger.info(f"📅 Backup service active - Next backup in {next_backup_time}")
+                else:
+                    logger.warning("⚠️ Backup scheduler not running")
+            except Exception as e:
+                logger.error(f"❌ Error checking backup status: {e}")
+
+        # Test GitHub connection if backup service is available
+        if self.backup_service:
+            try:
+                success, message = await self.backup_service.test_github_connection()
+                if success:
+                    logger.info("✅ GitHub backup connection verified")
+                else:
+                    logger.warning(f"⚠️ GitHub backup connection issue: {message}")
+            except Exception as e:
+                logger.error(f"❌ Error testing GitHub connection: {e}")
 
         # Set bot activity
         activity = discord.Activity(
@@ -120,14 +164,21 @@ class SpiritBot(commands.Bot):
 
     async def on_command_error(self, ctx, error):
         """Global command error handler."""
-        # The GlobalErrorHandler cog will handle this automatically
-        # This method can remain empty or add additional logging
         if not hasattr(ctx.command, 'on_error'):
             logger.error(f"Unhandled command error in {ctx.command}: {error}")
 
     async def close(self):
-        """Graceful shutdown."""
-        logger.info("🛑 Shutting down Spirit Bot...")
+        """Enhanced graceful shutdown with backup protection."""
+        logger.info("🛑 Shutting down Spirit Bot Enterprise Edition...")
+
+        # Graceful backup service shutdown (includes emergency backup if needed)
+        if self.backup_service:
+            try:
+                logger.info("🔄 Initiating backup service graceful shutdown...")
+                await self.backup_service.graceful_shutdown()
+                logger.info("✅ Backup service shutdown complete")
+            except Exception as e:
+                logger.error(f"❌ Error during backup service shutdown: {e}")
 
         # Stop background tasks
         if self.background_tasks:
@@ -147,8 +198,15 @@ class SpiritBot(commands.Bot):
 def setup_signal_handlers(bot_instance):
     """Setup signal handlers for graceful shutdown."""
     def signal_handler(sig, frame):
-        logger.info(f"🔔 Received signal {sig}, initiating shutdown...")
-        asyncio.create_task(bot_instance.close())
+        logger.info(f"🔔 Received signal {sig}, initiating graceful shutdown...")
+        # Create a new event loop if needed for shutdown
+        try:
+            loop = asyncio.get_event_loop()
+        except RuntimeError:
+            loop = asyncio.new_event_loop()
+            asyncio.set_event_loop(loop)
+
+        loop.run_until_complete(bot_instance.close())
         sys.exit(0)
 
     signal.signal(signal.SIGINT, signal_handler)
@@ -162,6 +220,16 @@ async def main():
         logger.error("❌ Discord bot token not configured!")
         logger.error("Set DISCORD_BOT_TOKEN environment variable or update main.py")
         sys.exit(1)
+
+    # Validate backup configuration (optional but recommended)
+    github_token = os.getenv('GITHUB_TOKEN')
+    github_repo = os.getenv('GITHUB_BACKUP_REPO')
+
+    if not github_token or not github_repo:
+        logger.warning("⚠️ GitHub backup not configured - backups will be local only")
+        logger.warning("Set GITHUB_TOKEN and GITHUB_BACKUP_REPO for cloud backups")
+    else:
+        logger.info("✅ GitHub backup configuration detected")
 
     # Create bot instance
     bot = SpiritBot(command_prefix='!', intents=intents, help_command=None)
@@ -184,11 +252,21 @@ async def main():
 
 
 if __name__ == '__main__':
-    # Print startup banner
-    print("=" * 60)
-    print("🌟 SPIRIT BOT ENTERPRISE EDITION 🌟")
+    # Print enhanced startup banner
+    print("=" * 70)
+    print("🌟✨ SPIRIT BOT ENTERPRISE EDITION ✨🌟")
     print("Advanced Discord Economy & Gaming System")
-    print("=" * 60)
+    print("🛡️ Enhanced Backup & Data Protection System 🛡️")
+    print("=" * 70)
+    print()
+
+    # Print configuration status
+    print("🔧 Configuration Status:")
+    print(f"   Discord Token: {'✅ Set' if os.getenv('DISCORD_BOT_TOKEN') != 'YOUR_BOT_TOKEN_HERE' else '❌ Not Set'}")
+    print(f"   GitHub Token:  {'✅ Set' if os.getenv('GITHUB_TOKEN') else '❌ Not Set'}")
+    print(f"   GitHub Repo:   {'✅ Set' if os.getenv('GITHUB_BACKUP_REPO') else '❌ Not Set'}")
+    print(f"   Database URL:  {'✅ Set' if os.getenv('DATABASE_URL') else '📁 Using Default'}")
+    print()
 
     try:
         asyncio.run(main())
