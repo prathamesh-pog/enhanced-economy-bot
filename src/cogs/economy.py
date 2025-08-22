@@ -70,28 +70,101 @@ class EconomyCog(commands.Cog):
                     hours, remainder = divmod(int(time_left.total_seconds()),
                                               3600)
                     minutes = remainder // 60
+                    seconds = remainder % 60
+
+                    # Create a visual cooldown progress bar
+                    total_seconds = 86400  # 24 hours in seconds
+                    elapsed_seconds = 86400 - time_left.total_seconds()
+                    progress_percent = (elapsed_seconds / total_seconds) * 100
+                    
+                    # Create epic progress bar (20 characters)
+                    bar_length = 20
+                    filled_blocks = int((progress_percent / 100) * bar_length)
+                    progress_bar = '█' * filled_blocks + '░' * (bar_length - filled_blocks)
+                    
+                    # Determine energy status based on progress
+                    if progress_percent >= 90:
+                        energy_status = "🌟 **NEARLY COMPLETE**"
+                        energy_color = 0x32CD32
+                        energy_desc = "The cosmic energies are almost ready to burst forth!"
+                    elif progress_percent >= 70:
+                        energy_status = "⚡ **BUILDING INTENSITY**"
+                        energy_color = 0xFF8C00
+                        energy_desc = "Power levels are rising steadily across the cosmos!"
+                    elif progress_percent >= 40:
+                        energy_status = "🔮 **GATHERING FORCE**"
+                        energy_color = 0x4169E1
+                        energy_desc = "The universe is collecting mystical energies..."
+                    else:
+                        energy_status = "🌙 **EARLY MEDITATION**"
+                        energy_color = 0x8A2BE2
+                        energy_desc = "The cosmic cycle has just begun its sacred rhythm."
 
                     embed = discord.Embed(
                         title="⏰🌌 **COSMIC ENERGY RECHARGING** 🌌⏰",
-                        description=
-                        "```The cosmic energies are still gathering their power...```",
-                        color=0xFF6B47)
+                        description=f"```{energy_desc}```",
+                        color=energy_color)
+
+                    # Enhanced time display with better formatting
+                    embed.add_field(
+                        name="⏳ **ENERGY RESTORATION COUNTDOWN**",
+                        value="```🕐 {} hours, {} minutes, {} seconds remaining\n⚡ Progress: {:.1f}% complete```".format(
+                            hours, minutes, seconds, progress_percent),
+                        inline=False)
+
+                    # Visual progress bar
+                    embed.add_field(
+                        name="📊 **COSMIC ENERGY ACCUMULATION**",
+                        value="```{}  {:.1f}%\n{}```".format(
+                            progress_bar, progress_percent, energy_status),
+                        inline=False)
+
+                    # Add current streak info if available
+                    if hasattr(user, 'daily_streak') and user.daily_streak:
+                        streak_bar = self.make_streak_bar(user.daily_streak, 5)
+                        embed.add_field(
+                            name="🔥 **CURRENT STREAK POWER**",
+                            value="```{} ({}/5 days)\nStreak bonus awaiting activation!```".format(
+                                streak_bar, user.daily_streak),
+                            inline=True)
+
+                    # Next reward preview
+                    base_reward = 300
+                    role_ids = [role.id for role in ctx.author.roles]
+                    role_bonus = 0
+                    try:
+                        admin_role_id = settings.get_role_id('admin')
+                        hmw_role_id = settings.get_role_id('hmw')
+                        booster_role_id = settings.get_role_id('booster')
+
+                        if admin_role_id in role_ids:
+                            role_bonus = 100
+                        elif hmw_role_id in role_ids or booster_role_id in role_ids:
+                            role_bonus = 50
+                    except ValueError:
+                        role_bonus = 0
+
+                    next_reward = base_reward + role_bonus
+                    if hasattr(user, 'daily_streak') and user.daily_streak >= 4:
+                        next_reward *= 2  # Show potential legendary bonus
 
                     embed.add_field(
-                        name="⏳ **ENERGY RESTORATION TIME**",
-                        value="```{} hours and {} minutes remaining```".format(
-                            hours, minutes),
-                        inline=False)
+                        name="💎 **AWAITING COSMIC REWARD**",
+                        value="```{:,} Spirit Points ready for harvest{}```".format(
+                            next_reward,
+                            "\n🌟 LEGENDARY BONUS ACTIVE!" if hasattr(user, 'daily_streak') and user.daily_streak >= 4 else ""),
+                        inline=True)
 
                     embed.add_field(
                         name="🔮 **COSMIC WISDOM**",
-                        value=
-                        "```Patience, young cultivator. The universe rewards those who wait.```",
+                        value="```The universe operates on divine timing.\nGreat power requires great patience.\nYour dedication shapes destiny itself.```",
                         inline=False)
 
+                    # Set thumbnail to user's avatar for personalization
+                    embed.set_thumbnail(url=ctx.author.display_avatar.url)
+                    
                     embed.set_footer(
-                        text=
-                        "🌌 The cosmic cycle continues • Return when the stars align! 🌌"
+                        text="🌌 The cosmic cycle is eternal • Your next harvest approaches! 🌌"
                     )
                     await ctx.send(embed=embed)
                     return
