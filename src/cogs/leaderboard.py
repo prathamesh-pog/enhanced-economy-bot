@@ -22,7 +22,7 @@ class LeaderboardCog(commands.Cog):
 
         embed = discord.Embed(
             title="🏆✨ **LEGENDARY SPIRIT STONES HALL OF FAME** ✨🏆",
-            description="``````",
+            description="```The most legendary cultivators in the realm!```",
             color=0xFFD700
         )
 
@@ -59,13 +59,13 @@ class LeaderboardCog(commands.Cog):
 
         embed.add_field(
             name="💰 **TOTAL REALM WEALTH**", 
-            value="``````".format(total_wealth), 
+            value="`{:,} SS`".format(total_wealth), 
             inline=True
         )
 
         embed.add_field(
             name="🎯 **ASCENSION CHALLENGE**", 
-            value="``````", 
+            value="`Rise through the cosmic ranks!`", 
             inline=True
         )
 
@@ -80,7 +80,7 @@ class LeaderboardCog(commands.Cog):
 
         embed = discord.Embed(
             title="🍀🔮 **COSMIC FORTUNE ORACLE** 🔮🍀",
-            description="``````",
+            description="```The cosmic energies reveal the most fortunate souls!```",
             color=0x00FF7F
         )
 
@@ -119,19 +119,19 @@ class LeaderboardCog(commands.Cog):
 
         embed.add_field(
             name="🌟 **TOTAL ENERGY NEXUS**", 
-            value="``````".format(total_sp), 
+            value="`{:,} SP`".format(total_sp), 
             inline=True
         )
 
         embed.add_field(
             name="🔮 **ENERGY SUPREMACY**", 
-            value="``````".format(highest_sp), 
+            value="`{:,} SP`".format(highest_sp), 
             inline=True
         )
 
         embed.add_field(
             name="🍀 **ORACLE'S PROPHECY**", 
-            value="``````", 
+            value="`The cosmic winds favor those who dare to dream!`", 
             inline=False
         )
 
@@ -147,7 +147,7 @@ class LeaderboardCog(commands.Cog):
 
         embed = discord.Embed(
             title="💀🌌 **HALL OF COSMIC DEVASTATION** 🌌💀",
-            description="``````".format(current_month),
+            description="```Monthly devastation report for {}```".format(current_month),
             color=0x8B0000
         )
 
@@ -186,19 +186,19 @@ class LeaderboardCog(commands.Cog):
 
         embed.add_field(
             name="🌑 **TOTAL COSMIC DEVASTATION**", 
-            value="``````".format(total_losses), 
+            value="`{:,} SP`".format(total_losses), 
             inline=True
         )
 
         embed.add_field(
             name="💔 **GREATEST SACRIFICE**", 
-            value="``````".format(biggest_loss), 
+            value="`{:,} SP`".format(biggest_loss), 
             inline=True
         )
 
         embed.add_field(
             name="⚠️ **COSMIC WARNING FROM THE VOID**", 
-            value="``````", 
+            value="`The void hungers for more... gamble with wisdom!`", 
             inline=False
         )
 
@@ -218,7 +218,7 @@ class LeaderboardCog(commands.Cog):
 
         embed = discord.Embed(
             title="💸🌌 **{}'S VOID TRIBUTE ANALYSIS** 🌌💸".format(user.display_name.upper()),
-            description="``````".format(current_month),
+            description="```Personal devastation report for {}```".format(current_month),
             color=0xFF4500
         )
 
@@ -230,23 +230,23 @@ class LeaderboardCog(commands.Cog):
 
         embed.add_field(
             name="💀 **VOID TRIBUTES PAID**", 
-            value="``````".format(total_losses), 
+            value="`{:,} SP`".format(total_losses), 
             inline=True
         )
 
         embed.add_field(
             name="🏆 **COSMIC VICTORIES**", 
-            value="``````".format(total_wins), 
+            value="`{:,} SP`".format(total_wins), 
             inline=True
         )
 
         # Net result with epic styling
         if net_result >= 0:
             net_status = "🌟 **COSMIC VICTOR**"
-            net_desc = "``````".format(net_result)
+            net_desc = "`+{:,} SP`".format(net_result)
         else:
             net_status = "💀 **VOID'S TRIBUTE**"
-            net_desc = "``````".format(abs(net_result))
+            net_desc = "`-{:,} SP`".format(abs(net_result))
 
         embed.add_field(
             name="⚖️ **{}**".format(net_status), 
@@ -277,19 +277,19 @@ class LeaderboardCog(commands.Cog):
 
         embed.add_field(
             name="📊 **COSMIC RISK ANALYSIS**", 
-            value="``````".format(risk_level, risk_desc), 
+            value="```{}\n{}```".format(risk_level, risk_desc), 
             inline=False
         )
 
         embed.add_field(
             name="🎮 **BATTLES FOUGHT**", 
-            value="``````".format(total_games), 
+            value="`{} games`".format(total_games), 
             inline=True
         )
 
         embed.add_field(
             name="🔮 **VOID'S WHISPER**", 
-            value="``````", 
+            value="`The cosmos remembers every wager... choose your path wisely!`", 
             inline=False
         )
 
