@@ -33,7 +33,7 @@ class LeaderboardCog(commands.Cog):
         for i, user_data in enumerate(top_users[:10]):
             user = self.bot.get_user(int(user_data['user_id']))
             username = user.display_name if user else "Unknown Cultivator"
-            balance = user_data.get('balance', 0)
+            balance = int(user_data.get('balance', 0))
             total_wealth += balance
 
             # Add special titles for top 3
@@ -93,7 +93,7 @@ class LeaderboardCog(commands.Cog):
         for i, user_data in enumerate(sp_leaders[:10]):
             user = self.bot.get_user(int(user_data['user_id']))
             username = user.display_name if user else "Mystic Wanderer"
-            spirit_points = user_data.get('spirit_points', 0)
+            spirit_points = int(user_data.get('spirit_points', 0))
             total_sp += spirit_points
 
             if i == 0:
@@ -160,7 +160,7 @@ class LeaderboardCog(commands.Cog):
         for i, stats in enumerate(loss_leaders[:10]):
             user = self.bot.get_user(int(stats['user_id']))
             username = user.display_name if user else "Lost Soul"
-            losses = stats.get('losses', 0)
+            losses = int(stats.get('losses', 0))
             total_losses += losses
 
             if i == 0:

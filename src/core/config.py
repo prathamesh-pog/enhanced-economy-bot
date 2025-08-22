@@ -20,6 +20,9 @@ class BotConfig(BaseModel):
     command_prefix: str = "!"
     owner_ids: List[int] = []
 
+    # Allow extra fields for backward compatibility
+    model_config = {"extra": "allow"}
+
     @field_validator('token', mode='before')
     @classmethod
     def validate_token(cls, v):

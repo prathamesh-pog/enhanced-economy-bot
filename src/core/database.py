@@ -109,21 +109,46 @@ class DatabaseManager:
                 await session.rollback()
                 raise
 
-    async def get_user(self, user_id: int) -> User:
-        """Get or create user."""
-        async with self.get_session() as session:
-            # Try to get existing user
-            result = await session.execute(select(User).where(User.id == user_id))
-            user = result.scalar_one_or_none()
+    async def get_user(self, user_id: int) -> Optional[User]:
+        """Get user by ID."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    select(User).where(User.id == user_id)
+                )
+                return result.scalar_one_or_none()
+        except Exception as e:
+            self.logger.error(f"❌ Error getting user {user_id}: {e}")
+            return None
 
-            if not user:
-                # Create new user
-                user = User(id=user_id)
+    async def create_user(self, user_id: int, guild_id: int) -> User:
+        """Create a new user."""
+        try:
+            async with self.get_session() as session:
+                user = User(
+                    id=user_id,
+                    guild_id=guild_id,
+                    balance=1000,  # Starting balance
+                    spirit_points=100,  # Starting SP
+                    daily_streak=0,
+                    last_daily=None
+                )
                 session.add(user)
-                await session.flush()  # Flush to get the user with defaults
-                await session.refresh(user)  # Refresh to get updated values
-
-            return user
+                await session.commit()
+                await session.refresh(user)
+                self.logger.info(f"✅ Created new user {user_id}")
+                return user
+        except Exception as e:
+            self.logger.error(f"❌ Error creating user {user_id}: {e}")
+            # Return a default user if creation fails
+            return User(
+                id=user_id,
+                guild_id=guild_id,
+                balance=1000,
+                spirit_points=100,
+                daily_streak=0,
+                last_daily=None
+            )
 
     async def update_user(self, user: User) -> None:
         """Update user in database."""
@@ -207,7 +232,7 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices
+                # FIXED: Use correct row indices and ensure values are int
                 return [(int(row[0]), int(row[1])) for row in rows if len(row) >= 2]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired temp admins: {e}")
@@ -234,18 +259,30 @@ class DatabaseManager:
 
         try:
             async with self.get_session() as session:
+                # Fetch current stats to correctly increment
+                current_stats_result = await session.execute(
+                    text('SELECT wins, losses, games_played FROM monthly_stats WHERE user_id = :user_id AND month = :month'),
+                    {'user_id': user_id, 'month': month}
+                )
+                current_stats = current_stats_result.fetchone()
+
+                current_wins = current_stats[0] if current_stats and current_stats[0] is not None else 0
+                current_losses = current_stats[1] if current_stats and current_stats[1] is not None else 0
+                current_games = current_stats[2] if current_stats and current_stats[2] is not None else 0
+
+                new_wins = current_wins + wins
+                new_losses = current_losses + losses
+                new_games = current_games + 1 # Always increment games_played by 1 for each stat update
+
                 await session.execute(
-                    text('''INSERT OR REPLACE INTO monthly_stats (user_id, month, wins, losses, games_played)
-                           VALUES (:user_id, :month, 
-                                   COALESCE((SELECT wins FROM monthly_stats WHERE user_id = :user_id2 AND month = :month2), 0) + :wins,
-                                   COALESCE((SELECT losses FROM monthly_stats WHERE user_id = :user_id3 AND month = :month3), 0) + :losses,
-                                   COALESCE((SELECT games_played FROM monthly_stats WHERE user_id = :user_id4 AND month = :month4), 0) + 1)'''),
-                    {'user_id': user_id, 'month': month, 'user_id2': user_id, 'month2': month, 'wins': wins,
-                     'user_id3': user_id, 'month3': month, 'losses': losses, 'user_id4': user_id, 'month4': month}
+                    text('''INSERT OR REPLACE INTO monthly_stats 
+                           (user_id, month, wins, losses, games_played) 
+                           VALUES (:user_id, :month, :wins, :losses, :games_played)'''),
+                    {'user_id': user_id, 'month': month, 'wins': new_wins, 'losses': new_losses, 'games_played': new_games}
                 )
                 return True
         except Exception as e:
-            self.logger.error(f"❌ Error updating gambling stats: {e}")
+            self.logger.error(f"❌ Error updating gambling stats for user {user_id} in month {month}: {e}")
             return False
 
     # ===== LEADERBOARD FUNCTIONS =====
@@ -260,12 +297,13 @@ class DatabaseManager:
                         {'limit': limit}
                     )
                     rows = result.fetchall()
-                    # FIXED: Use correct row indices and extract values properly
+                    # FIXED: Ensure values are of correct type
                     return [{'user_id': str(row[0]), field: int(row[1])} for row in rows if len(row) >= 2]
                 else:
+                    self.logger.warning(f"Attempted to get leaderboard for invalid field: {field}")
                     return []  # Invalid field
         except Exception as e:
-            self.logger.error(f"❌ Error getting leaderboard: {e}")
+            self.logger.error(f"❌ Error getting leaderboard for field {field}: {e}")
             return []  # Return empty list on error
 
     # FIXED: Proper return type and casting
@@ -279,6 +317,7 @@ class DatabaseManager:
                 # Validate order_by to prevent SQL injection
                 valid_columns = ['wins', 'losses', 'games_played']
                 if order_by not in valid_columns:
+                    self.logger.warning(f"Invalid order_by field '{order_by}', defaulting to 'losses'.")
                     order_by = 'losses'
 
                 result = await session.execute(
@@ -286,11 +325,11 @@ class DatabaseManager:
                     {'month': month, 'limit': limit}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices
-                return [{'user_id': str(row[0]), 'wins': row[1], 'losses': row, 'games_played': row} 
+                # FIXED: Use correct row indices and ensure values are of correct type
+                return [{'user_id': str(row[0]), 'wins': int(row[1]), 'losses': int(row[2]), 'games_played': int(row[3])} 
                         for row in rows if len(row) >= 4]
         except Exception as e:
-            self.logger.error(f"❌ Error getting gambling stats: {e}")
+            self.logger.error(f"❌ Error getting gambling stats for month {month} ordered by {order_by}: {e}")
             return []  # Return empty list on error
 
     # ===== NAME CHANGE FUNCTIONS =====
@@ -307,7 +346,7 @@ class DatabaseManager:
                 )
                 return True
         except Exception as e:
-            self.logger.error(f"❌ Error adding name change card: {e}")
+            self.logger.error(f"❌ Error adding name change card for target {target_id}: {e}")
             return False
 
     # FIXED: Proper return type and casting
@@ -320,7 +359,7 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices
+                # FIXED: Use correct row indices and ensure values are of correct type
                 return [(int(row[0]), str(row[1]), int(row[2])) for row in rows if len(row) >= 3]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired name changes: {e}")
@@ -336,7 +375,7 @@ class DatabaseManager:
                 )
                 return True
         except Exception as e:
-            self.logger.error(f"❌ Error removing name change record: {e}")
+            self.logger.error(f"❌ Error removing name change record for target {target_id} in guild {guild_id}: {e}")
             return False
 
     # ADD: Method to get user's total gambling stats
@@ -350,6 +389,7 @@ class DatabaseManager:
                 )
                 row = result.fetchone()
                 if row:
+                    # Ensure values are integers, defaulting to 0 if None
                     return {
                         'total_wins': int(row[0] or 0),
                         'total_losses': int(row[1] or 0),
@@ -357,7 +397,7 @@ class DatabaseManager:
                     }
                 return {'total_wins': 0, 'total_losses': 0, 'total_games': 0}
         except Exception as e:
-            self.logger.error(f"❌ Error getting user gambling stats: {e}")
+            self.logger.error(f"❌ Error getting user gambling stats for user {user_id}: {e}")
             return {'total_wins': 0, 'total_losses': 0, 'total_games': 0}
 
     async def check_integrity(self) -> bool:
@@ -373,8 +413,9 @@ class DatabaseManager:
     async def repair_database(self) -> bool:
         """Attempt to repair database."""
         try:
-            # Basic repair operations
-            await self.initialize()
+            # Basic repair operations: Re-initialize tables and data structures
+            await self.initialize() 
+            self.logger.info("Database repair initiated by re-initializing.")
             return True
         except Exception as e:
             self.logger.error(f"Database repair failed: {e}")
