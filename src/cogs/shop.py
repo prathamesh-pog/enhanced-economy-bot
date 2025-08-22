@@ -1,4 +1,4 @@
-"""Shop system with purchasable items."""
+"""Shop system with EPIC flashy embeds and cosmic marketplace."""
 
 import discord
 from discord.ext import commands
@@ -6,135 +6,188 @@ from datetime import datetime, timezone, timedelta
 
 
 class ShopCog(commands.Cog):
-    """Shop and item purchase system."""
+    """Shop and item purchase system with EPIC cosmic flair."""
 
     def __init__(self, bot):
         self.bot = bot
         self.shop_items = {
-            "nickname_lock": {"price": 5000, "desc": "🔒 Permanent nickname protection"},
-            "temp_admin": {"price": 25000, "desc": "⚡ 1-hour admin privileges"},
-            "hmw_role": {"price": 50000, "desc": "👑 Prestigious HMW role"},
-            "name_change_card": {"price": 10000, "desc": "🃏 Change others' names for 24h"}
+            "nickname_lock": {"price": 5000, "desc": "🔒 Eternal nickname protection", "emoji": "🛡️"},
+            "temp_admin": {"price": 25000, "desc": "⚡ 1-hour cosmic admin power", "emoji": "👑"},
+            "hmw_role": {"price": 50000, "desc": "💎 Prestigious HMW status", "emoji": "🌟"},
+            "name_change_card": {"price": 10000, "desc": "🃏 Reality-bending name magic", "emoji": "🔮"}
         }
 
     @commands.command(name='shop')
     @commands.cooldown(1, 5, commands.BucketType.guild)
     async def display_shop(self, ctx: commands.Context) -> None:
-        """Display available shop items."""
+        """🏪 Behold the legendary cosmic emporium! 🏪"""
         embed = discord.Embed(
-            title="🏪 **MYSTIC EMPORIUM** 🏪",
+            title="🏪✨ **LEGENDARY COSMIC EMPORIUM** ✨🏪",
             description="``````",
             color=0xFF6B35
         )
 
+        shop_display = ""
         for index, (item_key, details) in enumerate(self.shop_items.items(), start=1):
             item_name = item_key.replace('_', ' ').title()
-            embed.add_field(
-                name=f"{index}. {details['desc'].split()[0]} **{item_name}**",
-                value=f"``````",
-                inline=True
+            price = details['price']
+            desc = details['desc']
+            emoji = details['emoji']
+
+            shop_display += "``````\n".format(
+                emoji, index, item_name, emoji, price, desc
             )
 
         embed.add_field(
-            name="💳 **How to Purchase**",
+            name="🛒 **LEGENDARY ARTIFACTS AVAILABLE**",
+            value=shop_display,
+            inline=False
+        )
+
+        embed.add_field(
+            name="💳 **COSMIC TRANSACTION GUIDE**",
             value="``````",
             inline=False
         )
 
-        embed.set_footer(text="⚡ Spiritual artifacts enhance your cosmic journey")
+        embed.add_field(
+            name="🔮 **MERCHANT'S WISDOM**",
+            value="``````",
+            inline=False
+        )
+
+        embed.set_footer(text="⚡ Spiritual artifacts transcend mortal limitations • The cosmos provides! ⚡")
         await ctx.send(embed=embed)
 
     @commands.command(name='buy')
     @commands.cooldown(1, 30, commands.BucketType.user)
     async def purchase_item(self, ctx: commands.Context, item_number: int) -> None:
-        """Purchase an item from the shop."""
+        """💰 Acquire legendary cosmic artifacts! 💰"""
         user_data = await self.bot.db.get_user(ctx.author.id)
         item_list = list(self.shop_items.keys())
 
         if item_number < 1 or item_number > len(item_list):
-            await ctx.send(
-                f"❌ Invalid item number. Choose 1-{len(item_list)}.", 
-                delete_after=10
+            embed = discord.Embed(
+                title="⚠️ **INVALID ARTIFACT SELECTION** ⚠️",
+                description="``````",
+                color=0xFF6347
             )
+            embed.add_field(
+                name="🎯 **VALID SELECTIONS**",
+                value="``````".format(len(item_list)),
+                inline=False
+            )
+            await ctx.send(embed=embed, delete_after=15)
             return
 
         item_key = item_list[item_number - 1]
         item_data = self.shop_items[item_key]
+        item_name = item_key.replace('_', ' ').title()
 
         if user_data.balance < item_data["price"]:
-            # FIXED: Use the shortage variable
             shortage = item_data["price"] - user_data.balance
             embed = discord.Embed(
-                title="💸 **INSUFFICIENT FUNDS**",
-                description=f"``````",
+                title="💸🌌 **INSUFFICIENT COSMIC WEALTH** 🌌💸",
+                description="``````",
                 color=0xFF6347
             )
+
+            embed.add_field(
+                name="💎 **FINANCIAL ANALYSIS**",
+                value="``````".format(
+                    item_data['emoji'], item_name, item_data["price"], user_data.balance, shortage
+                ),
+                inline=False
+            )
+
+            embed.add_field(
+                name="🔮 **WEALTH ACQUISITION PATHS**",
+                value="``````",
+                inline=False
+            )
+
+            embed.set_footer(text="💎 Accumulate more cosmic wealth to claim legendary artifacts! 💎")
             await ctx.send(embed=embed)
             return
 
-        # Process purchase
+        # Process purchase with epic flair
         success, message = await self._handle_item_purchase(ctx, item_key, user_data, item_data)
 
         if success:
             # Deduct cost
+            old_balance = user_data.balance
             user_data.balance -= item_data["price"]
             await self.bot.db.update_user(user_data)
 
             # Log transaction
             await self.bot.db.add_transaction(
                 ctx.author.id, 'shop_purchase', -item_data["price"], 'balance',
-                f"Purchased {item_key}"
+                "Purchased cosmic artifact: {}".format(item_key)
             )
 
             embed = discord.Embed(
-                title="✅ **PURCHASE COMPLETE**",
-                description=f"``````",
-                color=0x00FF00
+                title="✅🌟 **LEGENDARY ACQUISITION COMPLETE** 🌟✅",
+                description="``````",
+                color=0x00FF7F
             )
 
-            item_name = item_key.replace('_', ' ').title()
-            embed.add_field(name="🎁 **Item**", value=f"`{item_name}`", inline=True)
-            embed.add_field(name="💰 **Cost**", value=f"`{item_data['price']:,} SS`", inline=True)
-            embed.add_field(name="💎 **Remaining**", value=f"`{user_data.balance:,} SS`", inline=True)
+            embed.add_field(
+                name="🎁 **ACQUIRED ARTIFACT**", 
+                value="``````".format(
+                    item_data['emoji'], item_name, item_data['desc']
+                ), 
+                inline=True
+            )
 
-            embed.set_footer(text="🌟 Use your new power wisely")
+            embed.add_field(
+                name="💰 **COSMIC TRANSACTION**", 
+                value="``````".format(
+                    item_data['price'], user_data.balance, (item_data['price']/old_balance)*100
+                ), 
+                inline=True
+            )
+
+            embed.add_field(
+                name="🌟 **ACTIVATION STATUS**", 
+                value="``````", 
+                inline=True
+            )
+
+            embed.add_field(
+                name="🔮 **COSMIC BLESSING**",
+                value="``````".format(message),
+                inline=False
+            )
+
+            embed.set_footer(text="🌟 Legendary power acquired • Your cosmic journey ascends to new heights! 🌟")
             await ctx.send(embed=embed)
         else:
             embed = discord.Embed(
-                title="❌ **PURCHASE FAILED**",
-                description=f"``````",
+                title="❌🌑 **COSMIC ACQUISITION FAILURE** 🌑❌",
+                description="``````",
                 color=0xFF0000
             )
+
+            embed.add_field(
+                name="🚫 **FAILURE ANALYSIS**",
+                value="``````".format(message),
+                inline=False
+            )
+
+            embed.add_field(
+                name="🔮 **RECOMMENDED ACTIONS**",
+                value="``````",
+                inline=False
+            )
+
+            embed.set_footer(text="💀 The void whispers of interference • Seek cosmic guidance! 💀")
             await ctx.send(embed=embed)
-
-    async def _handle_item_purchase(self, ctx, item_key: str, user_data, item_data) -> tuple[bool, str]:
-        """Handle specific item purchase logic."""
-        try:
-            if item_key == "nickname_lock":
-                success = await self.bot.db.add_nickname_lock(ctx.author.id)
-                return success, "Nickname lock activated - your name is now protected" if success else "Failed to activate nickname lock"
-
-            elif item_key == "temp_admin":
-                return await self._handle_temp_admin_purchase(ctx, user_data)
-
-            elif item_key == "hmw_role":
-                return await self._handle_hmw_role_purchase(ctx, user_data)
-
-            elif item_key == "name_change_card":
-                # For now, just confirm purchase - inventory system could be added later
-                return True, "Name change card added to your inventory - use !usename to activate"
-
-        except Exception as e:
-            await ctx.send(f"❌ Error processing purchase: {str(e)}", delete_after=10)
-            return False, f"Purchase error: {str(e)}"
-
-        return True, "Purchase completed successfully"
 
     @commands.command(name='usename')
     @commands.cooldown(1, 300, commands.BucketType.user)
     @commands.guild_only()
     async def use_name_change(self, ctx: commands.Context, member: discord.Member, *, nickname: str) -> None:
-        """Use name change card on another member (24h duration)."""
+        """🃏 Unleash reality-bending name magic! 🃏"""
         if not isinstance(ctx.author, discord.Member):
             await ctx.send("❌ This command can only be used in a server.")
             return
@@ -143,20 +196,42 @@ class ShopCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
-        # Validate nickname
+        # Epic validation checks
         if len(nickname) > 32:
-            await ctx.send("❌ Nickname too long (max 32 characters).", delete_after=10)
+            embed = discord.Embed(
+                title="⚠️ **NAME MAGIC LIMITATION** ⚠️",
+                description="``````",
+                color=0xFF6347
+            )
+            embed.add_field(
+                name="📏 **LENGTH ANALYSIS**",
+                value="``````".format(
+                    len(nickname), len(nickname) - 32
+                ),
+                inline=False
+            )
+            await ctx.send(embed=embed, delete_after=15)
             return
 
         if not nickname.replace(' ', '').replace('-', '').replace('_', '').isalnum():
-            await ctx.send("❌ Nickname contains invalid characters.", delete_after=10)
+            embed = discord.Embed(
+                title="🚫 **FORBIDDEN NAME MAGIC** 🚫",
+                description="``````",
+                color=0xFF4500
+            )
+            embed.add_field(
+                name="🔮 **COSMIC NAME RULES**",
+                value="``````",
+                inline=False
+            )
+            await ctx.send(embed=embed, delete_after=15)
             return
 
         original_nick = member.nick if member.nick else member.name
 
         try:
-            # Change nickname
-            await member.edit(nick=nickname, reason=f"Name change card used by {ctx.author}")
+            # Epic name change ritual
+            await member.edit(nick=nickname, reason="🃏 Reality bent by cosmic name magic • {}".format(ctx.author))
 
             # Record change for auto-revert
             expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
@@ -165,75 +240,125 @@ class ShopCog(commands.Cog):
             )
 
             embed = discord.Embed(
-                title="🃏 **NAME CHANGE CARD ACTIVATED**",
+                title="🃏✨ **REALITY-BENDING NAME MAGIC UNLEASHED** ✨🃏",
                 description="``````",
                 color=0xFF1493
             )
 
-            embed.add_field(name="🎯 **Target**", value=member.mention, inline=True)
-            embed.add_field(name="🔄 **New Name**", value=f"`{nickname}`", inline=True)
-            embed.add_field(name="⏰ **Duration**", value="24 hours", inline=True)
-            embed.add_field(name="🔙 **Original**", value=f"`{original_nick}`", inline=True)
+            embed.add_field(
+                name="🎯 **TARGET TRANSFORMED**", 
+                value="``````".format(
+                    member.display_name, member.id
+                ), 
+                inline=True
+            )
 
-            embed.set_footer(text="🃏 Name will automatically revert after 24 hours")
+            embed.add_field(
+                name="🔄 **NAME TRANSMUTATION**", 
+                value="``````".format(
+                    original_nick, nickname
+                ), 
+                inline=True
+            )
+
+            embed.add_field(
+                name="⏰ **MAGIC DURATION**", 
+                value="``````", 
+                inline=True
+            )
+
+            embed.add_field(
+                name="🌟 **COSMIC SPELL DETAILS**",
+                value="``````".format(ctx.author.display_name),
+                inline=False
+            )
+
+            embed.set_thumbnail(url=member.display_avatar.url)
+            embed.set_footer(text="🃏 Reality bends to your will • Name magic expires in 24 hours • The cosmos remembers! 🃏")
             await ctx.send(embed=embed)
 
         except discord.Forbidden:
             embed = discord.Embed(
-                title="🚫 **PERMISSION DENIED**",
+                title="🚫⚰️ **COSMIC PERMISSION BARRIER** ⚰️🚫",
                 description="``````",
                 color=0xFF0000
             )
+
+            embed.add_field(
+                name="🛡️ **BARRIER ANALYSIS**",
+                value="``````".format(member.display_name),
+                inline=True
+            )
+
+            embed.add_field(
+                name="🔮 **COSMIC WISDOM**",
+                value="``````",
+                inline=False
+            )
+
+            embed.set_footer(text="💀 The void laughs at your futile attempt • Choose weaker targets! 💀")
             await ctx.send(embed=embed)
 
+    async def _handle_item_purchase(self, ctx, item_key: str, user_data, item_data) -> tuple[bool, str]:
+        """Handle specific item purchase logic with epic flair."""
+        try:
+            if item_key == "nickname_lock":
+                success = await self.bot.db.add_nickname_lock(ctx.author.id)
+                return success, "Eternal nickname protection activated - your identity is now reality-locked" if success else "Failed to bind your name to the cosmic fabric"
+
+            elif item_key == "temp_admin":
+                return await self._handle_temp_admin_purchase(ctx, user_data)
+
+            elif item_key == "hmw_role":
+                return await self._handle_hmw_role_purchase(ctx, user_data)
+
+            elif item_key == "name_change_card":
+                return True, "Reality-bending name magic card added to your cosmic arsenal - use !usename to reshape others"
+
+        except Exception as e:
+            return False, "Cosmic interference detected: {}".format(str(e))
+
+        return True, "Legendary artifact successfully bonded to your cosmic essence"
+
     async def _handle_temp_admin_purchase(self, ctx, user_data) -> tuple[bool, str]:
-        """Handle temporary admin role purchase."""
+        """Handle temporary admin role purchase with epic flair."""
         if ctx.guild is None:
-            return False, "This command can only be used in a server"
+            return False, "This cosmic ritual can only be performed within a guild nexus"
 
         try:
             # Get temp admin role
             temp_admin_role = ctx.guild.get_role(1393927331101544539)  # Replace with actual role ID
             if not temp_admin_role:
-                return False, "Temp admin role not found on this server"
+                return False, "The temporary admin role has vanished from this cosmic realm"
 
-            # Grant role
-            await ctx.author.add_roles(temp_admin_role, reason="Temporary admin purchased")
+            # Grant role with epic ceremony
+            await ctx.author.add_roles(temp_admin_role, reason="🌟 Cosmic admin power purchased • 1-hour reality authority granted")
 
             # Record expiration
             expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
-            guild_id = ctx.guild.id  # Safe to access now since we checked above
+            guild_id = ctx.guild.id
             await self.bot.db.add_temp_admin(ctx.author.id, expires_at, guild_id)
 
-            return True, "Temporary admin role granted for 1 hour"
+            return True, "COSMIC ADMIN POWER GRANTED! You now wield reality-bending authority for 1 hour"
 
         except Exception as e:
-            return False, f"Error granting temp admin: {e}"
+            return False, "The cosmic hierarchy rejects your ascension: {}".format(e)
 
     async def _handle_hmw_role_purchase(self, ctx, user_data) -> tuple[bool, str]:
-        """Handle HMW role purchase."""
+        """Handle HMW role purchase with epic flair."""
         if ctx.guild is None:
-            return False, "This command can only be used in a server"
+            return False, "This legendary transformation requires a guild nexus"
 
         try:
             hmw_role = ctx.guild.get_role(1393927051685400790)  # Replace with actual role ID
             if not hmw_role:
-                return False, "HMW role not found on this server"
+                return False, "The legendary HMW role has transcended this cosmic plane"
 
-            await ctx.author.add_roles(hmw_role, reason="HMW role purchased")
-            return True, "HMW role granted permanently"
-
-        except Exception as e:
-            return False, f"Error granting HMW role: {e}"
-
-    async def _handle_nickname_lock_purchase(self, ctx, user_data) -> tuple[bool, str]:
-        """Handle nickname lock purchase."""
-        try:
-            success = await self.bot.db.add_nickname_lock(ctx.author.id)
-            return success, "Nickname lock activated - your name is now protected" if success else "Failed to activate nickname lock"
+            await ctx.author.add_roles(hmw_role, reason="💎 HMW status purchased • Legendary transformation complete")
+            return True, "LEGENDARY HMW STATUS ACHIEVED! Your cosmic rank has ascended to mythical heights permanently"
 
         except Exception as e:
-            return False, f"Error activating nickname lock: {e}"
+            return False, "The cosmic forces resist your transformation: {}".format(e)
 
 
 async def setup(bot):
