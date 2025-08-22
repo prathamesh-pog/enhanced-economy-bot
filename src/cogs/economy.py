@@ -155,17 +155,8 @@ class EconomyCog(commands.Cog):
                             "\n🌟 LEGENDARY BONUS ACTIVE!" if hasattr(user, 'daily_streak') and user.daily_streak >= 4 else ""),
                         inline=True)
 
-                    embed.add_field(
-                        name="🔮 **COSMIC WISDOM**",
-                        value="```The universe operates on divine timing.\nGreat power requires great patience.\nYour dedication shapes destiny itself.```",
-                        inline=False)
-
                     # Set thumbnail to user's avatar for personalization
                     embed.set_thumbnail(url=ctx.author.display_avatar.url)
-                    
-                    embed.set_footer(
-                        text="🌌 The cosmic cycle is eternal • Your next harvest approaches! 🌌"
-                    )
                     await ctx.send(embed=embed)
                     return
 
