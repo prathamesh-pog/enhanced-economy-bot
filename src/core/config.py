@@ -1,7 +1,7 @@
 """Enhanced configuration management using Pydantic v2 for type safety."""
 
 import os
-from typing import Optional, List, Dict, Any
+from typing import Optional, List
 from pydantic import BaseModel, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -215,11 +215,12 @@ class Settings(BaseSettings):
             ('owner', 'OWNER_ROLE_ID'),
             ('temp_admin', 'TEMP_ADMIN_ROLE_ID')
         ]:
-            if os.getenv(env_var):
+            env_value = os.getenv(env_var)
+            if env_value:
                 try:
-                    role_data[role_name] = int(os.getenv(env_var))
+                    role_data[role_name] = int(env_value)
                 except ValueError:
-                    print(f"⚠️ Invalid {env_var}: {os.getenv(env_var)}")
+                    print(f"⚠️ Invalid {env_var}: {env_value}")
 
         if role_data:
             env_data['roles'] = role_data
@@ -230,19 +231,22 @@ class Settings(BaseSettings):
             security_data['api_secret'] = os.getenv('API_SECRET')
         if os.getenv('FLASK_HOST'):
             security_data['flask_host'] = os.getenv('FLASK_HOST')
-        if os.getenv('FLASK_PORT'):
+        flask_port_env = os.getenv('FLASK_PORT')
+        if flask_port_env:
             try:
-                security_data['flask_port'] = int(os.getenv('FLASK_PORT'))
+                security_data['flask_port'] = int(flask_port_env)
             except ValueError:
                 pass
-        if os.getenv('RATE_LIMIT_REQUESTS'):
+        rate_limit_requests_env = os.getenv('RATE_LIMIT_REQUESTS')
+        if rate_limit_requests_env:
             try:
-                security_data['rate_limit_requests'] = int(os.getenv('RATE_LIMIT_REQUESTS'))
+                security_data['rate_limit_requests'] = int(rate_limit_requests_env)
             except ValueError:
                 pass
-        if os.getenv('RATE_LIMIT_WINDOW'):
+        rate_limit_window_env = os.getenv('RATE_LIMIT_WINDOW')
+        if rate_limit_window_env:
             try:
-                security_data['rate_limit_window'] = int(os.getenv('RATE_LIMIT_WINDOW'))
+                security_data['rate_limit_window'] = int(rate_limit_window_env)
             except ValueError:
                 pass
 
@@ -255,13 +259,15 @@ class Settings(BaseSettings):
             backup_data['github_token'] = os.getenv('GITHUB_TOKEN')
         if os.getenv('GITHUB_BACKUP_REPO'):
             backup_data['github_repo'] = os.getenv('GITHUB_BACKUP_REPO')
-        if os.getenv('MAX_LOCAL_BACKUPS'):
+        max_local_backups_env = os.getenv('MAX_LOCAL_BACKUPS')
+        if max_local_backups_env:
             try:
-                backup_data['max_local_backups'] = int(os.getenv('MAX_LOCAL_BACKUPS'))
+                backup_data['max_local_backups'] = int(max_local_backups_env)
             except ValueError:
                 pass
-        if os.getenv('EMERGENCY_BACKUP_ENABLED'):
-            backup_data['emergency_backup_enabled'] = os.getenv('EMERGENCY_BACKUP_ENABLED').lower() == 'true'
+        emergency_backup_env = os.getenv('EMERGENCY_BACKUP_ENABLED')
+        if emergency_backup_env:
+            backup_data['emergency_backup_enabled'] = emergency_backup_env.lower() == 'true'
 
         if backup_data:
             env_data['backup'] = backup_data
