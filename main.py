@@ -21,33 +21,33 @@ from typing import TYPE_CHECKING
 from dotenv import load_dotenv
 load_dotenv()
 
-    class BackupService:  # type: ignore[assignment,name-defined]
-        def __init__(self, settings=None):
-            pass
+# Dummy backup service for when GitHub is not configured
+class BackupService:
+    def __init__(self, settings=None):
+        pass
 
-        async def start_scheduled_backups(self):
-            pass
+    async def start_scheduled_backups(self):
+        pass
 
-        async def graceful_shutdown(self):
-            pass
+    async def graceful_shutdown(self):
+        pass
 
-        async def get_backup_status(self):
-            return {
-                'scheduler_running': False,
-                'next_backup': 'N/A',
-                'time_until_next': 'N/A',
-                'github_configured': False,
-                'local_backup_count': 0,
-                'emergency_backup_count': 0
-            }
+    async def get_backup_status(self):
+        return {
+            'scheduler_running': False,
+            'next_backup': 'N/A',
+            'time_until_next': 'N/A',
+            'github_configured': False,
+            'local_backup_count': 0,
+            'emergency_backup_count': 0
+        }
 
+# FIXED: Safer conditional import to resolve type incompatibility
+GITHUB_CONFIGURED = bool(os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO'))
 
-    # FIXED: Safer conditional import to resolve type incompatibility
-    GITHUB_CONFIGURED = bool(os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO'))
-
-    if TYPE_CHECKING or GITHUB_CONFIGURED:
-        from src.services.backup_service import EnhancedGitHubBackupService as BackupServiceReal
-        BackupService = BackupServiceReal  # Use the real one
+if TYPE_CHECKING or GITHUB_CONFIGURED:
+    from src.services.backup_service import EnhancedGitHubBackupService as BackupServiceReal
+    BackupService = BackupServiceReal  # type: ignore[assignment]
 
 # Configure logging
 logging.basicConfig(
@@ -204,9 +204,9 @@ class SpiritBot(commands.Bot):
         """Load all bot cogs with error handling."""
         cogs_to_load = [
             'src.cogs.admin',
-            'src.cogs.economy', 
+            'src.cogs.economy',
             'src.cogs.gambling',
-            'src.cogs.leaderboard', 
+            'src.cogs.leaderboard',
             'src.cogs.shop',
             'src.cogs.utility',
             'src.events.listeners',
