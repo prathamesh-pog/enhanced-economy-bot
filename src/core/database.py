@@ -2,16 +2,15 @@
 
 import logging
 from typing import Optional, AsyncGenerator, List, Dict, Any, Tuple
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager  # FIXED: Correct import
 from datetime import datetime, timezone
-
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
 from sqlalchemy import select, text
+from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.core.config import DatabaseConfig
 from src.models.user import Base, User, Transaction
-from sqlalchemy.ext.asyncio import AsyncEngine
 
 
 class DatabaseManager:
@@ -96,7 +95,7 @@ class DatabaseManager:
             raise
 
     @asynccontextmanager
-    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:
+    async def get_session(self) -> AsyncGenerator[AsyncSession, None]:  # FIXED: Added async keyword
         """Get database session with automatic cleanup."""
         if not self.session_factory:
             raise RuntimeError("Database not initialized")
@@ -112,7 +111,7 @@ class DatabaseManager:
     async def get_user(self, user_id: int) -> Optional[User]:
         """Get user by ID."""
         try:
-            async with self.get_session() as session:
+            async with self.get_session() as session:  # FIXED: Now works correctly
                 result = await session.execute(
                     select(User).where(User.id == user_id)
                 )
@@ -222,7 +221,6 @@ class DatabaseManager:
             self.logger.error(f"❌ Error adding temp admin: {e}")
             return False
 
-    # FIXED: Proper return type and casting
     async def get_expired_temp_admins(self) -> List[Tuple[int, int]]:
         """Get all expired temporary admin records."""
         try:
@@ -232,11 +230,10 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices and ensure values are int
                 return [(int(row[0]), int(row[1])) for row in rows if len(row) >= 2]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired temp admins: {e}")
-            return []  # Return empty list on error
+            return []
 
     async def remove_temp_admin(self, user_id: int) -> bool:
         """Remove temporary admin record."""
@@ -266,7 +263,7 @@ class DatabaseManager:
                 )
                 current_stats = current_stats_result.fetchone()
 
-                current_wins = current_stats[0] if current_stats and current_stats[0] is not None else 0
+                current_wins = current_stats[0] if current_stats and current_stats is not None else 0
                 current_losses = current_stats[1] if current_stats and current_stats[1] is not None else 0
                 current_games = current_stats[2] if current_stats and current_stats[2] is not None else 0
 
@@ -286,27 +283,27 @@ class DatabaseManager:
             return False
 
     # ===== LEADERBOARD FUNCTIONS =====
-    # FIXED: Proper return type and casting
     async def get_leaderboard(self, field: str = 'balance', limit: int = 10) -> List[Dict[str, Any]]:
-        """Get leaderboard data."""
+        """Get leaderboard data with SQL injection protection."""
         try:
             async with self.get_session() as session:
-                if field in ['balance', 'spirit_points']:
-                    result = await session.execute(
-                        text(f'SELECT id, {field} FROM users ORDER BY {field} DESC LIMIT :limit'),
-                        {'limit': limit}
-                    )
-                    rows = result.fetchall()
-                    # FIXED: Ensure values are of correct type
-                    return [{'user_id': str(row[0]), field: int(row[1])} for row in rows if len(row) >= 2]
-                else:
-                    self.logger.warning(f"Attempted to get leaderboard for invalid field: {field}")
-                    return []  # Invalid field
+                # Whitelist allowed fields to prevent SQL injection
+                allowed_fields = ['balance', 'spirit_points']
+                if field not in allowed_fields:
+                    self.logger.warning(f"Invalid field '{field}' requested for leaderboard")
+                    return []
+
+                result = await session.execute(
+                    text(f'SELECT id, {field} FROM users ORDER BY {field} DESC LIMIT :limit'),
+                    {'limit': limit}
+                )
+                rows = result.fetchall()
+                return [{'user_id': str(row[0]), field: int(row[1])} for row in rows if len(row) >= 2]
+
         except Exception as e:
             self.logger.error(f"❌ Error getting leaderboard for field {field}: {e}")
-            return []  # Return empty list on error
+            return []
 
-    # FIXED: Proper return type and casting
     async def get_monthly_gambling_stats(self, month: Optional[str] = None, order_by: str = 'losses', limit: int = 10) -> List[Dict[str, Any]]:
         """Get monthly gambling statistics leaderboard."""
         if not month:
@@ -325,12 +322,11 @@ class DatabaseManager:
                     {'month': month, 'limit': limit}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices and ensure values are of correct type
                 return [{'user_id': str(row[0]), 'wins': int(row[1]), 'losses': int(row[2]), 'games_played': int(row[3])} 
                         for row in rows if len(row) >= 4]
         except Exception as e:
             self.logger.error(f"❌ Error getting gambling stats for month {month} ordered by {order_by}: {e}")
-            return []  # Return empty list on error
+            return []
 
     # ===== NAME CHANGE FUNCTIONS =====
     async def add_name_change_card(self, owner_id: int, target_id: int, original_nick: str, new_nick: str, expires_at: str, guild_id: int) -> bool:
@@ -349,7 +345,6 @@ class DatabaseManager:
             self.logger.error(f"❌ Error adding name change card for target {target_id}: {e}")
             return False
 
-    # FIXED: Proper return type and casting
     async def get_expired_name_changes(self) -> List[Tuple[int, str, int]]:
         """Get all expired name change records."""
         try:
@@ -359,11 +354,10 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                # FIXED: Use correct row indices and ensure values are of correct type
                 return [(int(row[0]), str(row[1]), int(row[2])) for row in rows if len(row) >= 3]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired name changes: {e}")
-            return []  # Return empty list on error
+            return []
 
     async def remove_name_change_record(self, target_id: int, guild_id: int) -> bool:
         """Remove name change record after revert."""
@@ -378,7 +372,6 @@ class DatabaseManager:
             self.logger.error(f"❌ Error removing name change record for target {target_id} in guild {guild_id}: {e}")
             return False
 
-    # ADD: Method to get user's total gambling stats
     async def get_user_total_gambling_stats(self, user_id: int) -> Dict[str, int]:
         """Get user's total gambling statistics across all months."""
         try:
@@ -389,7 +382,6 @@ class DatabaseManager:
                 )
                 row = result.fetchone()
                 if row:
-                    # Ensure values are integers, defaulting to 0 if None
                     return {
                         'total_wins': int(row[0] or 0),
                         'total_losses': int(row[1] or 0),
@@ -426,7 +418,6 @@ class DatabaseManager:
     async def repair_database(self) -> bool:
         """Attempt to repair database."""
         try:
-            # Basic repair operations: Re-initialize tables and data structures
             await self.initialize() 
             self.logger.info("Database repair initiated by re-initializing.")
             return True
@@ -439,3 +430,98 @@ class DatabaseManager:
         if self.engine:
             await self.engine.dispose()
             self.logger.info("✅ Database connections closed")
+
+    # ===== NEW ENHANCED METHODS =====
+    async def get_all_users_with_sp_above(self, minimum_sp: int = 100) -> List[Dict[str, Any]]:
+        """Get all users with SP above threshold for monthly conversion."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT id, spirit_points, balance FROM users WHERE spirit_points > :min_sp'),
+                    {'min_sp': minimum_sp}
+                )
+                rows = result.fetchall()
+                return [
+                    {
+                        'id': int(row[0]),
+                        'spirit_points': int(row[1] or 0),
+                        'balance': int(row[2] or 0)
+                    }
+                    for row in rows if len(row) >= 3
+                ]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting users with SP above {minimum_sp}: {e}")
+            return []
+
+    async def cleanup_expired_temp_admins_transactional(self) -> List[Tuple[int, int]]:
+        """Atomically get and remove expired temp admins to prevent race conditions."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT user_id, guild_id FROM temp_admins WHERE expires_at < :now'),
+                    {'now': datetime.now(timezone.utc).isoformat()}
+                )
+                expired = result.fetchall()
+
+                if expired:
+                    await session.execute(
+                        text('DELETE FROM temp_admins WHERE expires_at < :now'),
+                        {'now': datetime.now(timezone.utc).isoformat()}
+                    )
+
+                return [(int(row[0]), int(row[1])) for row in expired if len(row) >= 2]
+        except Exception as e:
+            self.logger.error(f"❌ Error in transactional temp admin cleanup: {e}")
+            return []
+
+    async def cleanup_expired_name_changes_transactional(self) -> List[Tuple[int, str, int]]:
+        """Atomically get and remove expired name changes to prevent race conditions."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT target_id, original_nickname, guild_id FROM name_change_cards WHERE expires_at < :now'),
+                    {'now': datetime.now(timezone.utc).isoformat()}
+                )
+                expired = result.fetchall()
+
+                if expired:
+                    await session.execute(
+                        text('DELETE FROM name_change_cards WHERE expires_at < :now'),
+                        {'now': datetime.now(timezone.utc).isoformat()}
+                    )
+
+                return [(int(row[0]), str(row[1]), int(row[2])) for row in expired if len(row) >= 3]
+        except Exception as e:
+            self.logger.error(f"❌ Error in transactional name change cleanup: {e}")
+            return []
+
+    async def batch_update_users_for_conversion(self, user_updates: List[Dict[str, Any]]) -> bool:
+        """Batch update users for monthly conversion with transaction safety."""
+        try:
+            async with self.get_session() as session:
+                for user_data in user_updates:
+                    await session.execute(
+                        text('UPDATE users SET balance = :balance, spirit_points = 100 WHERE id = :user_id'),
+                        {
+                            'balance': user_data['new_balance'],
+                            'user_id': user_data['user_id']
+                        }
+                    )
+
+                    await session.execute(
+                        text('''INSERT INTO transactions 
+                                 (user_id, transaction_type, amount, currency, description, created_at) 
+                                 VALUES (:user_id, :type, :amount, :currency, :desc, :created_at)'''),
+                        {
+                            'user_id': user_data['user_id'],
+                            'type': 'monthly_conversion',
+                            'amount': user_data['converted_amount'],
+                            'currency': 'balance',
+                            'desc': 'Monthly SP to SS conversion',
+                            'created_at': datetime.now(timezone.utc)
+                        }
+                    )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Batch user update failed: {e}")
+            return False

@@ -16,6 +16,7 @@ from src.core.database import DatabaseManager
 from src.core.config import DatabaseConfig, BotConfig, Settings
 from src.tasks.background_tasks import BackgroundTasks
 from src.web.app import create_flask_app, run_flask_app
+from src.core.config import settings
 from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
@@ -74,7 +75,28 @@ intents = discord.Intents.all()
 
 # Settings are imported from src.core.config
 
+def validate_startup_config():
+    """Validate configuration before starting bot."""
+    print("🔧 Validating configuration...")
 
+    warnings = settings.validate_configuration()
+    if warnings:
+        print("⚠️  Configuration warnings:")
+        for warning in warnings:
+            print(f"   • {warning}")
+        print()
+
+    print("📋 Configuration summary:")
+    print(f"   • Environment: {settings.environment}")
+    print(f"   • Debug mode: {settings.debug}")
+    print(f"   • Database: {settings.database.url}")
+    print(f"   • GitHub backup: {'✅ Configured' if settings.backup.is_github_configured else '❌ Not configured'}")
+    print(f"   • Flask API: {settings.security.flask_host}:{settings.security.flask_port}")
+    print(f"   • Role configuration: {'✅ Valid' if not any('Role configuration' in w for w in warnings) else '❌ Issues found'}")
+    print()
+
+# ADD this call at the beginning of main():
+        
 class SpiritBot(commands.Bot):
     """Enhanced Discord bot with enterprise features and scheduled backups."""
 

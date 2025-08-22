@@ -1,10 +1,9 @@
-
 """Shop system with EPIC flashy embeds and cosmic marketplace."""
 
 import discord
 from discord.ext import commands
 from datetime import datetime, timezone, timedelta
-
+from src.core.config import settings
 
 class ShopCog(commands.Cog):
     """Shop and item purchase system with EPIC cosmic flair."""
@@ -24,7 +23,7 @@ class ShopCog(commands.Cog):
         """🏪 Behold the legendary cosmic emporium! 🏪"""
         embed = discord.Embed(
             title="🏪✨ **LEGENDARY COSMIC EMPORIUM** ✨🏪",
-            description="```Welcome to the most legendary marketplace in existence!```",
+            description="``````",
             color=0xFF6B35
         )
 
@@ -35,7 +34,7 @@ class ShopCog(commands.Cog):
             desc = details['desc']
             emoji = details['emoji']
 
-            shop_display += "{} **{}. {}** {}\n```Price: {:,} SS | {}```\n".format(
+            shop_display += "{} **{}. {}** {}\n``````\n".format(
                 emoji, index, item_name, emoji, price, desc
             )
 
@@ -47,13 +46,13 @@ class ShopCog(commands.Cog):
 
         embed.add_field(
             name="💳 **COSMIC TRANSACTION GUIDE**",
-            value="```Use !buy <number> to acquire legendary artifacts```",
+            value="``````",
             inline=False
         )
 
         embed.add_field(
             name="🔮 **MERCHANT'S WISDOM**",
-            value="```Choose wisely - each artifact grants immense cosmic power!```",
+            value="``````",
             inline=False
         )
 
@@ -70,12 +69,12 @@ class ShopCog(commands.Cog):
         if item_number < 1 or item_number > len(item_list):
             embed = discord.Embed(
                 title="⚠️ **INVALID ARTIFACT SELECTION** ⚠️",
-                description="```The cosmic merchant cannot locate the requested artifact!```",
+                description="``````",
                 color=0xFF6347
             )
             embed.add_field(
                 name="🎯 **VALID SELECTIONS**",
-                value="```Choose a number between 1 and {}```".format(len(item_list)),
+                value="``````".format(len(item_list)),
                 inline=False
             )
             await ctx.send(embed=embed, delete_after=15)
@@ -89,13 +88,13 @@ class ShopCog(commands.Cog):
             shortage = item_data["price"] - user_data.balance
             embed = discord.Embed(
                 title="💸🌌 **INSUFFICIENT COSMIC WEALTH** 🌌💸",
-                description="```Your cosmic treasury lacks the required crystallized power!```",
+                description="``````",
                 color=0xFF6347
             )
 
             embed.add_field(
                 name="💎 **FINANCIAL ANALYSIS**",
-                value="```{} {} - {:,} SS Required\nCurrent Wealth: {:,} SS\nShortage: {:,} SS```".format(
+                value="``````".format(
                     item_data['emoji'], item_name, item_data["price"], user_data.balance, shortage
                 ),
                 inline=False
@@ -103,7 +102,7 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="🔮 **WEALTH ACQUISITION PATHS**",
-                value="```• Daily cosmic energy harvesting\n• Legendary gambling victories\n• Strategic cosmic investments```",
+                value="``````",
                 inline=False
             )
 
@@ -128,13 +127,13 @@ class ShopCog(commands.Cog):
 
             embed = discord.Embed(
                 title="✅🌟 **LEGENDARY ACQUISITION COMPLETE** 🌟✅",
-                description="```The cosmic artifact has been bound to your essence!```",
+                description="``````",
                 color=0x00FF7F
             )
 
             embed.add_field(
                 name="🎁 **ACQUIRED ARTIFACT**", 
-                value="```{} {} - {}```".format(
+                value="``````".format(
                     item_data['emoji'], item_name, item_data['desc']
                 ), 
                 inline=True
@@ -142,7 +141,7 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="💰 **COSMIC TRANSACTION**", 
-                value="```Cost: {:,} SS\nRemaining: {:,} SS\nWealth Used: {:.1f}%```".format(
+                value="``````".format(
                     item_data['price'], user_data.balance, (item_data['price']/old_balance)*100
                 ), 
                 inline=True
@@ -150,13 +149,13 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="🌟 **ACTIVATION STATUS**", 
-                value="```Artifact successfully activated and ready for use!```", 
+                value="``````", 
                 inline=True
             )
 
             embed.add_field(
                 name="🔮 **COSMIC BLESSING**",
-                value="```{}```".format(message),
+                value="``````".format(message),
                 inline=False
             )
 
@@ -165,19 +164,19 @@ class ShopCog(commands.Cog):
         else:
             embed = discord.Embed(
                 title="❌🌑 **COSMIC ACQUISITION FAILURE** 🌑❌",
-                description="```The cosmic forces have interfered with your acquisition!```",
+                description="``````",
                 color=0xFF0000
             )
 
             embed.add_field(
                 name="🚫 **FAILURE ANALYSIS**",
-                value="```{}```".format(message),
+                value="``````".format(message),
                 inline=False
             )
 
             embed.add_field(
                 name="🔮 **RECOMMENDED ACTIONS**",
-                value="```• Retry the cosmic ritual later\n• Consult the cosmic administrators\n• Ensure proper cosmic alignment```",
+                value="``````",
                 inline=False
             )
 
@@ -201,12 +200,12 @@ class ShopCog(commands.Cog):
         if len(nickname) > 32:
             embed = discord.Embed(
                 title="⚠️ **NAME MAGIC LIMITATION** ⚠️",
-                description="```The cosmic naming ritual has length restrictions!```",
+                description="``````",
                 color=0xFF6347
             )
             embed.add_field(
                 name="📏 **LENGTH ANALYSIS**",
-                value="```Current Length: {} characters\nExcess: {} characters over limit```".format(
+                value="``````".format(
                     len(nickname), len(nickname) - 32
                 ),
                 inline=False
@@ -217,12 +216,12 @@ class ShopCog(commands.Cog):
         if not nickname.replace(' ', '').replace('-', '').replace('_', '').isalnum():
             embed = discord.Embed(
                 title="🚫 **FORBIDDEN NAME MAGIC** 🚫",
-                description="```The cosmic naming ritual rejects forbidden characters!```",
+                description="``````",
                 color=0xFF4500
             )
             embed.add_field(
                 name="🔮 **COSMIC NAME RULES**",
-                value="```Only letters, numbers, spaces, hyphens, and underscores are permitted by the cosmic forces!```",
+                value="``````",
                 inline=False
             )
             await ctx.send(embed=embed, delete_after=15)
@@ -242,13 +241,13 @@ class ShopCog(commands.Cog):
 
             embed = discord.Embed(
                 title="🃏✨ **REALITY-BENDING NAME MAGIC UNLEASHED** ✨🃏",
-                description="```The fabric of reality has been altered by your cosmic power!```",
+                description="``````",
                 color=0xFF1493
             )
 
             embed.add_field(
                 name="🎯 **TARGET TRANSFORMED**", 
-                value="```Target: {} (ID: {})```".format(
+                value="``````".format(
                     member.display_name, member.id
                 ), 
                 inline=True
@@ -256,7 +255,7 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="🔄 **NAME TRANSMUTATION**", 
-                value="```\"{}\" → \"{}\"```".format(
+                value="``````".format(
                     original_nick, nickname
                 ), 
                 inline=True
@@ -264,13 +263,13 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="⏰ **MAGIC DURATION**", 
-                value="```24 hours of reality alteration```", 
+                value="``````", 
                 inline=True
             )
 
             embed.add_field(
                 name="🌟 **COSMIC SPELL DETAILS**",
-                value="```Caster: {} wielded legendary name magic with devastating effect!```".format(ctx.author.display_name),
+                value="``````".format(ctx.author.display_name),
                 inline=False
             )
 
@@ -281,19 +280,19 @@ class ShopCog(commands.Cog):
         except discord.Forbidden:
             embed = discord.Embed(
                 title="🚫⚰️ **COSMIC PERMISSION BARRIER** ⚰️🚫",
-                description="```The target's cosmic defenses are too powerful for your magic!```",
+                description="``````",
                 color=0xFF0000
             )
 
             embed.add_field(
                 name="🛡️ **BARRIER ANALYSIS**",
-                value="```Target {} possesses higher cosmic authority - name magic deflected```".format(member.display_name),
+                value="``````".format(member.display_name),
                 inline=True
             )
 
             embed.add_field(
                 name="🔮 **COSMIC WISDOM**",
-                value="```Seek targets with weaker cosmic defenses or ascend your own power level!```",
+                value="``````",
                 inline=False
             )
 
@@ -327,8 +326,10 @@ class ShopCog(commands.Cog):
             return False, "This cosmic ritual can only be performed within a guild nexus"
 
         try:
-            # Get temp admin role
-            temp_admin_role = ctx.guild.get_role(1393927331101544539)  # Replace with actual role ID
+            # Get temp admin role using settings
+            temp_admin_role_id = settings.get_role_id('temp_admin')
+            temp_admin_role = ctx.guild.get_role(temp_admin_role_id)
+
             if not temp_admin_role:
                 return False, "The temporary admin role has vanished from this cosmic realm"
 
@@ -342,6 +343,8 @@ class ShopCog(commands.Cog):
 
             return True, "COSMIC ADMIN POWER GRANTED! You now wield reality-bending authority for 1 hour"
 
+        except ValueError as e:
+            return False, f"Role configuration error: {str(e)}"
         except Exception as e:
             return False, "The cosmic hierarchy rejects your ascension: {}".format(e)
 
@@ -351,13 +354,18 @@ class ShopCog(commands.Cog):
             return False, "This legendary transformation requires a guild nexus"
 
         try:
-            hmw_role = ctx.guild.get_role(1393927051685400790)  # Replace with actual role ID
+            # Get HMW role using settings
+            hmw_role_id = settings.get_role_id('hmw')
+            hmw_role = ctx.guild.get_role(hmw_role_id)
+
             if not hmw_role:
                 return False, "The legendary HMW role has transcended this cosmic plane"
 
             await ctx.author.add_roles(hmw_role, reason="💎 HMW status purchased • Legendary transformation complete")
             return True, "LEGENDARY HMW STATUS ACHIEVED! Your cosmic rank has ascended to mythical heights permanently"
 
+        except ValueError as e:
+            return False, f"Role configuration error: {str(e)}"
         except Exception as e:
             return False, "The cosmic forces resist your transformation: {}".format(e)
 

@@ -5,6 +5,7 @@ import asyncio
 import discord
 from discord.ext import commands
 from datetime import datetime, timezone  # ADD THIS LINE
+from src.core.config import settings
 import logging
 
 logger = logging.getLogger(__name__)
@@ -568,14 +569,17 @@ class AdminCog(commands.Cog):
             return
 
         # Check if user has Owner role
-        OWNER_ROLE_ID = 1393074903716073582
-
-        # NOW THIS WORKS SAFELY
-        if not any(role.id == OWNER_ROLE_ID for role in ctx.author.roles):
-            embed = discord.Embed(title="👑 **OWNER ACCESS REQUIRED** 👑",
-                                  description="``````",
-                                  color=0xFF0000)
-            await ctx.send(embed=embed)
+        try:
+            owner_role_id = settings.get_role_id('owner')
+            if not any(role.id == owner_role_id for role in ctx.author.roles):
+                embed = discord.Embed(title="👑 **OWNER ACCESS REQUIRED** 👑",
+                                    description="``````",
+                                    color=0xFF0000)
+                await ctx.send(embed=embed)
+                return
+        except ValueError as e:
+            logger.error(f"Role configuration error: {e}")
+            await ctx.send("❌ Role configuration error. Contact administrator.", delete_after=10)
             return
 
         # Rest of your code remains the same...

@@ -1,13 +1,17 @@
 """Economy commands with EPIC flashy embeds and cosmic themes."""
 
+import logging
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-
+from src.core.config import settings
 import discord
 from discord.ext import commands
 
 from src.core.database import DatabaseManager
 from src.utils.cooldowns import CooldownManager
+
+# FIXED: Add logger initialization
+logger = logging.getLogger(__name__)
 
 
 class EconomyCog(commands.Cog):
@@ -31,9 +35,23 @@ class EconomyCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
+        # FIXED: Safe guild access
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user = await self.db.get_user(ctx.author.id)
 
-        if not user.can_claim_daily():
+        # FIXED: Handle None user
+        if user is None:
+            # Create new user if not found
+            user = await self.db.create_user(ctx.author.id, ctx.guild.id)
+            if user is None:
+                await ctx.send("❌ Failed to initialize user data. Please try again.")
+                return
+
+        # FIXED: Check if user can claim daily (with proper null safety)
+        if hasattr(user, 'can_claim_daily') and not user.can_claim_daily():
             if user.last_daily is None:
                 pass  # Allow first claim
             else:
@@ -52,19 +70,19 @@ class EconomyCog(commands.Cog):
 
                     embed = discord.Embed(
                         title="⏰🌌 **COSMIC ENERGY RECHARGING** 🌌⏰",
-                        description="```Your cosmic energy is still restoring...```",
+                        description="``````",
                         color=0xFF6B47
                     )
 
                     embed.add_field(
                         name="⏳ **ENERGY RESTORATION TIME**",
-                        value="```{} hours and {} minutes remaining```".format(hours, minutes),
+                        value="``````".format(hours, minutes),
                         inline=False
                     )
 
                     embed.add_field(
                         name="🔮 **COSMIC WISDOM**",
-                        value="```Patience, young cultivator. The universe rewards those who wait.```",
+                        value="``````",
                         inline=False
                     )
 
@@ -77,13 +95,33 @@ class EconomyCog(commands.Cog):
         role_bonus = 0
 
         role_ids = [role.id for role in ctx.author.roles]
-        if 1397799884790169771 in role_ids:  # Admin
-            role_bonus = 100
-        elif any(role_id in role_ids for role_id in [1393927051685400790, 1393289422241271940]):  # HMW/Booster
-            role_bonus = 50
+        try:
+            admin_role_id = settings.get_role_id('admin')
+            hmw_role_id = settings.get_role_id('hmw')
+            booster_role_id = settings.get_role_id('booster')
 
-        # Update streak
-        streak = user.update_daily_streak()
+            if admin_role_id in role_ids:
+                role_bonus = 100
+            elif hmw_role_id in role_ids or booster_role_id in role_ids:
+                role_bonus = 50
+        except ValueError as e:
+            logger.error(f"Role configuration error: {e}")
+            # Continue with no bonus if roles not configured
+            role_bonus = 0
+
+        # FIXED: Update streak with proper null safety
+        streak = 1  # Default value
+        if hasattr(user, 'update_daily_streak'):
+            streak = user.update_daily_streak()
+        else:
+            # Manual streak handling if method doesn't exist
+            if hasattr(user, 'daily_streak') and user.daily_streak is not None:
+                user.daily_streak += 1
+                streak = user.daily_streak
+            else:
+                user.daily_streak = 1
+                streak = 1
+
         total_reward = base_reward + role_bonus
         show_full_bar = False
 
@@ -93,11 +131,12 @@ class EconomyCog(commands.Cog):
             show_full_bar = True  # Show completed bar before reset
             user.daily_streak = 0
 
-        # Handle None spirit_points
-        if user.spirit_points is None:
+        # FIXED: Handle None spirit_points with proper initialization
+        if not hasattr(user, 'spirit_points') or user.spirit_points is None:
             user.spirit_points = 100
 
         user.spirit_points = user.spirit_points + total_reward
+        user.last_daily = datetime.now(timezone.utc)  # Update last daily claim
         await self.db.update_user(user)
 
         # Log transaction
@@ -106,32 +145,32 @@ class EconomyCog(commands.Cog):
             'daily_reward',
             total_reward,
             'spirit_points',
-            "Daily cosmic energy harvest (streak: {})".format(streak)
+            f"Daily cosmic energy harvest (streak: {streak})"
         )
 
         # Create EPIC response embed
         if show_full_bar:
             embed = discord.Embed(
                 title="🌟🔥 **LEGENDARY STREAK ACHIEVED!** 🔥🌟",
-                description="```The cosmos rewards your unwavering dedication!```",
+                description="``````",
                 color=0xFF1493
             )
         else:
             embed = discord.Embed(
                 title="⚡🌟 **COSMIC ENERGY HARVESTED** 🌟⚡",
-                description="```The universe flows its power into you!```",
+                description="``````",
                 color=0x4169E1
             )
 
         embed.add_field(
             name="💎 **ENERGY RECEIVED**",
-            value="```{:,} SP```".format(total_reward),
+            value="``````".format(total_reward),
             inline=True
         )
 
         embed.add_field(
             name="🔋 **CURRENT POWER LEVEL**",
-            value="```{:,} SP```".format(user.spirit_points),
+            value="``````".format(user.spirit_points or 0),
             inline=True
         )
 
@@ -142,29 +181,29 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🔥 **COSMIC STREAK PROGRESSION**",
-            value="```{} • Day {} • {} days to legendary!```".format(
+            value="``````".format(
                 streak_bar, display_streak, remaining_streak
             ),
-            inline=False  # Make it stand out more
+            inline=False
         )
 
         if role_bonus:
             embed.add_field(
                 name="👑 **COSMIC HIERARCHY BONUS**",
-                value="```+{:,} SP```".format(role_bonus),
+                value="``````".format(role_bonus),
                 inline=True
             )
 
         if show_full_bar:
             embed.add_field(
                 name="🌟 **STREAK LEGEND BONUS**",
-                value="```Base {:,} SP → DOUBLED to {:,} SP!```".format(total_reward//2, total_reward),
+                value="``````".format(total_reward//2, total_reward),
                 inline=False
             )
 
         embed.add_field(
             name="🔮 **TOMORROW'S PROPHECY**",
-            value="```Return in 24 hours for more cosmic energy!```",
+            value="``````",
             inline=False
         )
 
@@ -175,32 +214,47 @@ class EconomyCog(commands.Cog):
     async def check_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
         """💰 Behold the cosmic wealth and power levels! 💰"""
         target = member or ctx.author
+
+        # FIXED: Safe guild access
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user = await self.db.get_user(target.id)
+
+        # FIXED: Handle None user
+        if user is None:
+            user = await self.db.create_user(target.id, ctx.guild.id)
+            if user is None:
+                await ctx.send("❌ Failed to retrieve user data.")
+                return
 
         embed = discord.Embed(
             title="💎✨ **{}'S COSMIC TREASURY** ✨💎".format(target.display_name.upper()),
-            description="```The universe acknowledges your accumulated power!```",
+            description="``````",
             color=0xFFD700
         )
 
-        # Calculate total wealth
-        total_wealth = (user.balance or 0) + (user.spirit_points or 0)
+        # FIXED: Safe access to balance and spirit_points
+        balance = getattr(user, 'balance', 0) or 0
+        spirit_points = getattr(user, 'spirit_points', 0) or 0
+        total_wealth = balance + spirit_points
 
         embed.add_field(
             name="💎 **SPIRIT STONES**",
-            value="```{:,} SS```".format(user.balance or 0),
+            value="``````".format(balance),
             inline=True
         )
 
         embed.add_field(
             name="⚡ **SPIRIT POINTS**",
-            value="```{:,} SP```".format(user.spirit_points or 0),
+            value="``````".format(spirit_points),
             inline=True
         )
 
         embed.add_field(
             name="🌟 **TOTAL COSMIC WEALTH**",
-            value="```{:,} Combined Power```".format(total_wealth),
+            value="``````".format(total_wealth),
             inline=True
         )
 
@@ -223,7 +277,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🎯 **COSMIC STATUS**",
-            value="```{}\n{}```".format(wealth_status, wealth_desc),
+            value="``````".format(wealth_status, wealth_desc),
             inline=False
         )
 
@@ -236,8 +290,23 @@ class EconomyCog(commands.Cog):
     async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
         """💎 Witness the crystallized cosmic wealth! 💎"""
         user_target = member or ctx.author
+
+        # FIXED: Safe guild access
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user_data = await self.db.get_user(user_target.id)
-        balance = user_data.balance or 0
+
+        # FIXED: Handle None user
+        if user_data is None:
+            user_data = await self.db.create_user(user_target.id, ctx.guild.id)
+            if user_data is None:
+                await ctx.send("❌ Failed to retrieve user data.")
+                return
+
+        # FIXED: Safe access to balance
+        balance = getattr(user_data, 'balance', 0) or 0
 
         # Epic wealth tier determination
         if balance >= 100000:
@@ -258,19 +327,19 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="💎🌟 **{}'S CRYSTALLIZED POWER VAULT** 🌟💎".format(user_target.display_name.upper()),
-            description="```Your crystallized wealth speaks of cosmic mastery!```",
+            description="``````",
             color=tier_color
         )
 
         embed.add_field(
             name="💎 **CRYSTALLIZED WEALTH**",
-            value="```{:,} SS```".format(balance),
+            value="``````".format(balance),
             inline=True
         )
 
         embed.add_field(
             name="🏅 **COSMIC HIERARCHY**",
-            value="```{} {}```".format(tier_emoji, tier),
+            value="``````".format(tier_emoji, tier),
             inline=True
         )
 
@@ -293,13 +362,13 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="📊 **ASCENSION PROGRESS**",
-            value="```{} {:.1f}%\n{}```".format(progress_bar, progress_percent, progress_desc),
+            value="``````".format(progress_bar, progress_percent, progress_desc),
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC RECOGNITION**",
-            value="```{}```".format(tier_desc),
+            value="``````".format(tier_desc),
             inline=False
         )
 
@@ -312,8 +381,23 @@ class EconomyCog(commands.Cog):
     async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
         """⚡ Witness the raw cosmic energy flowing within! ⚡"""
         user_target = member or ctx.author
+
+        # FIXED: Safe guild access
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user_data = await self.db.get_user(user_target.id)
-        sp = user_data.spirit_points or 0
+
+        # FIXED: Handle None user
+        if user_data is None:
+            user_data = await self.db.create_user(user_target.id, ctx.guild.id)
+            if user_data is None:
+                await ctx.send("❌ Failed to retrieve user data.")
+                return
+
+        # FIXED: Safe access to spirit_points
+        sp = getattr(user_data, 'spirit_points', 0) or 0
 
         # Epic energy tier determination
         if sp >= 50000:
@@ -334,19 +418,19 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="⚡🌟 **{}'S COSMIC ENERGY NEXUS** 🌟⚡".format(user_target.display_name.upper()),
-            description="```Raw cosmic energy pulses through your being!```",
+            description="``````",
             color=tier_color
         )
 
         embed.add_field(
             name="⚡ **RAW COSMIC ENERGY**",
-            value="```{:,} SP```".format(sp),
+            value="``````".format(sp),
             inline=True
         )
 
         embed.add_field(
             name="🔋 **ENERGY CLASSIFICATION**",
-            value="```{} {}```".format(tier_emoji, tier),
+            value="``````".format(tier_emoji, tier),
             inline=True
         )
 
@@ -369,13 +453,13 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🌊 **ENERGY FLOW INTENSITY**",
-            value="```{} {:.1f}%\n{}```".format(energy_bar, flow_percent, flow_desc),
+            value="``````".format(energy_bar, flow_percent, flow_desc),
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC POWER ASSESSMENT**",
-            value="```{}```".format(tier_desc),
+            value="``````".format(tier_desc),
             inline=False
         )
 
@@ -387,12 +471,24 @@ class EconomyCog(commands.Cog):
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
         """🔄 Transform raw energy into crystallized power! 🔄"""
+        # FIXED: Safe guild access
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
         user_data = await self.db.get_user(ctx.author.id)
 
-        # Handle None values
-        if user_data.spirit_points is None:
+        # FIXED: Handle None user
+        if user_data is None:
+            user_data = await self.db.create_user(ctx.author.id, ctx.guild.id)
+            if user_data is None:
+                await ctx.send("❌ Failed to initialize user data.")
+                return
+
+        # FIXED: Handle None values with proper initialization
+        if not hasattr(user_data, 'spirit_points') or user_data.spirit_points is None:
             user_data.spirit_points = 100
-        if user_data.balance is None:
+        if not hasattr(user_data, 'balance') or user_data.balance is None:
             user_data.balance = 0
 
         if amount.lower() == "all":
@@ -403,7 +499,7 @@ class EconomyCog(commands.Cog):
                 if exchange_amount <= 0:
                     embed = discord.Embed(
                         title="⚠️ **INVALID TRANSMUTATION AMOUNT** ⚠️",
-                        description="```Amount must be greater than zero!```",
+                        description="``````",
                         color=0xFF6347
                     )
                     await ctx.send(embed=embed)
@@ -411,7 +507,7 @@ class EconomyCog(commands.Cog):
             except ValueError:
                 embed = discord.Embed(
                     title="🚫 **TRANSMUTATION ERROR** 🚫",
-                    description="```Invalid amount format! Use numbers only.```",
+                    description="``````",
                     color=0xFF4500
                 )
                 await ctx.send(embed=embed)
@@ -420,19 +516,19 @@ class EconomyCog(commands.Cog):
         if exchange_amount > user_data.spirit_points:
             embed = discord.Embed(
                 title="🚫 **INSUFFICIENT COSMIC ENERGY** 🚫",
-                description="```You don't have enough Spirit Points for this transmutation!```",
+                description="``````",
                 color=0xFF4500
             )
             embed.add_field(
                 name="⚡ **ENERGY ANALYSIS**",
-                value="```Requested: {:,} SP\nAvailable: {:,} SP\nShort by: {:,} SP```".format(
+                value="``````".format(
                     exchange_amount, user_data.spirit_points, exchange_amount - user_data.spirit_points
                 ),
                 inline=False
             )
             embed.add_field(
                 name="🔮 **SOLUTION**",
-                value="```Gather more cosmic energy through daily rewards and gambling victories!```",
+                value="``````",
                 inline=False
             )
             await ctx.send(embed=embed)
@@ -450,34 +546,35 @@ class EconomyCog(commands.Cog):
         # Log the cosmic transaction
         await self.db.add_transaction(
             ctx.author.id, 'exchange', exchange_amount, 'spirit_points',
-            "Cosmic transmutation: {} SP → {} SS".format(exchange_amount, exchange_amount)
+            f"Cosmic transmutation: {exchange_amount} SP → {exchange_amount} SS"
         )
 
         embed = discord.Embed(
             title="🔄✨ **COSMIC TRANSMUTATION COMPLETED** ✨🔄",
-            description="```The cosmic alchemical process transforms energy into crystal!```",
+            description="``````",
             color=0x9932CC
         )
 
         embed.add_field(
             name="⚗️ **TRANSMUTATION FORMULA**",
-            value="```{:,} SP ⟶ {:,} SS```".format(exchange_amount, exchange_amount),
+            value="``````".format(exchange_amount, exchange_amount),
             inline=False
         )
 
         embed.add_field(
             name="📊 **NEW COSMIC BALANCES**",
-            value="```Spirit Points: {:,} SP\nSpirit Stones: {:,} SS\nTotal Wealth: {:,}```".format(
-                user_data.spirit_points, user_data.balance, user_data.spirit_points + user_data.balance
+            value="``````".format(
+                user_data.spirit_points or 0, user_data.balance or 0, 
+                (user_data.spirit_points or 0) + (user_data.balance or 0)
             ),
             inline=True
         )
 
         embed.add_field(
             name="💱 **TRANSMUTATION ANALYSIS**",
-            value="```OLD: {:,} SP | {:,} SS\nNEW: {:,} SP | {:,} SS\nConverted: {:,}```".format(
+            value="``````".format(
                 old_sp, old_ss,
-                user_data.spirit_points, user_data.balance,
+                user_data.spirit_points or 0, user_data.balance or 0,
                 exchange_amount
             ),
             inline=True
@@ -485,7 +582,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🔮 **COSMIC WISDOM**",
-            value="```Perfect balance achieved! Your wealth transcends form!```",
+            value="``````",
             inline=False
         )
 
