@@ -1,4 +1,3 @@
-
 """Enterprise-grade GitHub backup system with encryption, compression, and comprehensive monitoring."""
 
 import os
@@ -19,14 +18,14 @@ from sqlalchemy import text
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-# FIXED: Optional cryptography import with proper fallback
+# FIXED: Safe cryptography import with proper fallback
 try:
     from cryptography.fernet import Fernet
     ENCRYPTION_AVAILABLE = True
 except ImportError:
     ENCRYPTION_AVAILABLE = False
-    Fernet = None  # Define Fernet as None for type checking
-    logging.warning("⚠️ Cryptography not available - backup encryption disabled")
+    Fernet = None  # FIXED: Explicit None for type checking
+    logging.getLogger(__name__).warning("⚠️ Cryptography package not installed - backup encryption disabled")
 
 from src.core.config import Settings
 
@@ -100,15 +99,15 @@ class EnhancedGitHubBackupService:
         signal.signal(signal.SIGTERM, shutdown_handler)
         signal.signal(signal.SIGINT, shutdown_handler)
 
-        # FIXED: Safe Windows-specific signal handling
+        # FIXED: Safe Windows-specific signal handling using getattr
         if platform.system() == "Windows":
-            try:
-                # Check if SIGBREAK exists before using it
-                if hasattr(signal, "SIGBREAK"):
-                    signal.signal(signal.SIGBREAK, shutdown_handler)
+            sigbreak = getattr(signal, 'SIGBREAK', None)
+            if sigbreak is not None:
+                try:
+                    signal.signal(sigbreak, shutdown_handler)
                     self.logger.debug("✅ Windows SIGBREAK handler registered")
-            except (AttributeError, OSError) as e:
-                self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
+                except (AttributeError, OSError) as e:
+                    self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
 
     def _load_last_backup_time(self):
         """Load last backup time from persistent storage."""
@@ -387,18 +386,19 @@ class EnhancedGitHubBackupService:
 
                 self.backup_metrics["total_backups"] += 1
                 self.backup_metrics["successful_uploads"] += 1
-                self.backup_metrics["last_backup_duration"] = duration
+                self.backup_metrics["last_backup_duration"] = int(duration)
 
-                # FIXED: Cast float to int for average calculations
+                # FIXED: Explicit int casting for float calculations
                 if self.backup_metrics["total_backups"] > 0:
-                    self.backup_metrics["average_backup_size"] = int(
-                        (self.backup_metrics["average_backup_size"] * (self.backup_metrics["total_backups"] - 1) + file_size) 
-                        / self.backup_metrics["total_backups"]
-                    )
-                    self.backup_metrics["average_upload_time"] = int(
-                        (self.backup_metrics["average_upload_time"] * (self.backup_metrics["successful_uploads"] - 1) + duration)
-                        / self.backup_metrics["successful_uploads"]
-                    )
+                    avg_size_calc = (
+                        self.backup_metrics["average_backup_size"] * (self.backup_metrics["total_backups"] - 1) + file_size
+                    ) / self.backup_metrics["total_backups"]
+                    self.backup_metrics["average_backup_size"] = int(avg_size_calc)
+
+                    avg_time_calc = (
+                        self.backup_metrics["average_upload_time"] * (self.backup_metrics["successful_uploads"] - 1) + duration
+                    ) / self.backup_metrics["successful_uploads"]
+                    self.backup_metrics["average_upload_time"] = int(avg_time_calc)
 
                 self._save_metrics()
 

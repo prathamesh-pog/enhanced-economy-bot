@@ -38,3 +38,4 @@ psutil
 psutil
 psutil
 cryptography==44.0.0
+cryptography
