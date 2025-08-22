@@ -71,10 +71,16 @@ class GamblingCog(commands.Cog):
 
         # Update user balance
         if won:
-            user_data.spirit_points = (user_data.spirit_points or 0) + bet
+            # Ensure we're working with integer values
+            current_points = int(user_data.spirit_points) if user_data.spirit_points else 0
+            bet = int(bet)
+            user_data.spirit_points = current_points + bet
             await self.db.update_gambling_stats(ctx.author.id, wins=bet, losses=0)
         else:
-            user_data.spirit_points = (user_data.spirit_points or 0) - bet
+            # Ensure we're working with integer values
+            current_points = int(user_data.spirit_points) if user_data.spirit_points else 0
+            bet = int(bet)
+            user_data.spirit_points = current_points - bet
             await self.db.update_gambling_stats(ctx.author.id, wins=0, losses=bet)
 
         await self.db.update_user(user_data)
@@ -95,13 +101,13 @@ class GamblingCog(commands.Cog):
             )
 
             embed.add_field(
-                name="🏆 **VICTORY SPOILS**", 
-                value="`+{:,} SP`".format(bet), 
+                name="🏆 **VICTORY SPOILS**",
+                value="`+{:,} SP`".format(bet),
                 inline=True
             )
             embed.add_field(
-                name="💎 **NEW COSMIC BALANCE**", 
-                value="`{:,} SP`".format(user_data.spirit_points), 
+                name="💎 **NEW COSMIC BALANCE**",
+                value="`{:,} SP`".format(user_data.spirit_points),
                 inline=True
             )
 
@@ -109,8 +115,8 @@ class GamblingCog(commands.Cog):
             win_streak = await self._get_user_win_streak(ctx.author.id)
             if win_streak > 1:
                 embed.add_field(
-                    name="🔥 **LEGENDARY STREAK**", 
-                    value="`{} wins in a row!`".format(win_streak), 
+                    name="🔥 **LEGENDARY STREAK**",
+                    value="`{} wins in a row!`".format(win_streak),
                     inline=True
                 )
 
@@ -122,18 +128,18 @@ class GamblingCog(commands.Cog):
             )
 
             embed.add_field(
-                name="💸 **VOID TRIBUTE**", 
-                value="`-{:,} SP`".format(bet), 
+                name="💸 **VOID TRIBUTE**",
+                value="`-{:,} SP`".format(bet),
                 inline=True
             )
             embed.add_field(
-                name="💔 **REMAINING ESSENCE**", 
-                value="`{:,} SP`".format(user_data.spirit_points), 
+                name="💔 **REMAINING ESSENCE**",
+                value="`{:,} SP`".format(user_data.spirit_points),
                 inline=True
             )
             embed.add_field(
-                name="🔄 **REDEMPTION PATH**", 
-                value="`Try again, fortune awaits!`", 
+                name="🔄 **REDEMPTION PATH**",
+                value="`Try again, fortune awaits!`",
                 inline=True
             )
 
@@ -149,7 +155,7 @@ class GamblingCog(commands.Cog):
         # 📊 EPIC MONTHLY STATS
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
         monthly_stats = await self.db.get_monthly_gambling_stats(current_month)
-        user_stats = next((s for s in monthly_stats if s['user_id'] == str(ctx.author.id)), 
+        user_stats = next((s for s in monthly_stats if s['user_id'] == str(ctx.author.id)),
                          {'wins': 0, 'losses': 0, 'games_played': 0})
 
         total_games = user_stats['games_played']
@@ -196,7 +202,7 @@ class GamblingCog(commands.Cog):
         try:
             current_month = datetime.now(timezone.utc).strftime("%Y-%m")
             monthly_stats = await self.db.get_monthly_gambling_stats(current_month)
-            user_stats = next((s for s in monthly_stats if s['user_id'] == str(user_id)), 
+            user_stats = next((s for s in monthly_stats if s['user_id'] == str(user_id)),
                              {'wins': 0, 'losses': 0, 'games_played': 0})
 
             if user_stats['wins'] > user_stats['losses']:
@@ -213,7 +219,7 @@ class GamblingCog(commands.Cog):
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
 
         monthly_stats = await self.db.get_monthly_gambling_stats(current_month)
-        user_stats = next((s for s in monthly_stats if s['user_id'] == str(target.id)), 
+        user_stats = next((s for s in monthly_stats if s['user_id'] == str(target.id)),
                          {'wins': 0, 'losses': 0, 'games_played': 0})
 
         embed = discord.Embed(
@@ -238,37 +244,37 @@ class GamblingCog(commands.Cog):
 
         # 📊 EPIC STATISTICS DISPLAY
         embed.add_field(
-            name="🎮 **COSMIC BATTLES**", 
-            value="`{} games`".format(total_games), 
+            name="🎮 **COSMIC BATTLES**",
+            value="`{} games`".format(total_games),
             inline=True
         )
         embed.add_field(
-            name="🏆 **VICTORY RATE**", 
-            value="`{:.1f}%`".format(win_rate), 
+            name="🏆 **VICTORY RATE**",
+            value="`{:.1f}%`".format(win_rate),
             inline=True
         )
         embed.add_field(
-            name="💰 **AVERAGE WAGER**", 
-            value="`{:,.0f} SP`".format(avg_bet), 
+            name="💰 **AVERAGE WAGER**",
+            value="`{:,.0f} SP`".format(avg_bet),
             inline=True
         )
 
         embed.add_field(
-            name="📈 **TOTAL VICTORIES**", 
-            value="`{:,} SP`".format(total_wins), 
+            name="📈 **TOTAL VICTORIES**",
+            value="`{:,} SP`".format(total_wins),
             inline=True
         )
         embed.add_field(
-            name="📉 **VOID TRIBUTES**", 
-            value="`{:,} SP`".format(total_losses), 
+            name="📉 **VOID TRIBUTES**",
+            value="`{:,} SP`".format(total_losses),
             inline=True
         )
         embed.add_field(
-            name="⚖️ **COSMIC BALANCE**", 
+            name="⚖️ **COSMIC BALANCE**",
             value="`{} {:,} SP {}` **{}**".format(
                 '💰' if net_result >= 0 else '💸', net_result,
                 '🌟' if net_result >= 0 else '🌑', 'PROFIT' if net_result >= 0 else 'DEFICIT'
-            ), 
+            ),
             inline=True
         )
 
