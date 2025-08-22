@@ -18,14 +18,15 @@ from sqlalchemy import text
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
-# FIXED: Safe cryptography import with proper fallback
+# Safe cryptography import with proper fallback
 try:
     from cryptography.fernet import Fernet
     ENCRYPTION_AVAILABLE = True
-except ImportError:
+except ImportError as e:
     ENCRYPTION_AVAILABLE = False
-    Fernet = None  # FIXED: Explicit None for type checking
-    logging.getLogger(__name__).warning("⚠️ Cryptography package not installed - backup encryption disabled")
+    Fernet = None
+    # Use print instead of logging to avoid circular imports
+    print(f"⚠️ Cryptography package not available: {e} - backup encryption disabled")
 
 from src.core.config import Settings
 
