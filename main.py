@@ -86,15 +86,13 @@ class SpiritBot(commands.Bot):
 
     def create_backup_settings(self):
         """Create settings object for backup service."""
-        class DatabaseSettings:
-            def __init__(self, url: str):
-                self.url = url
-
-        class BackupSettings:
-            def __init__(self, db_url: str):
-                self.database = DatabaseSettings(db_url)
-
-        return BackupSettings(DATABASE_URL)
+        from src.core.config import Settings, DatabaseConfig
+        
+        # Create a Settings instance with the database configuration
+        settings = Settings()
+        settings.database = DatabaseConfig(url=DATABASE_URL, echo=False)
+        
+        return settings
 
     async def load_all_cogs(self):
         """Load all bot cogs."""
