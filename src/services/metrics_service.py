@@ -1,13 +1,13 @@
+
 """Complete Enhanced Metrics service with Discord rate limit compliance."""
 
 import asyncio
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional, NamedTuple, List
+from typing import Dict, Any, Optional, NamedTuple
 import logging
 import psutil
-import gc
 
 
 class RateLimitInfo(NamedTuple):
@@ -46,8 +46,6 @@ class EnhancedMetricsService:
             'circuit_breaker_trips': 0,
             'database_operations': defaultdict(int)
         }
-
-        # MISSING COMPONENTS ADDED:
 
         # Performance metrics
         self.performance_metrics = {
@@ -169,7 +167,7 @@ class EnhancedMetricsService:
 
         # Clean old route calls
         for route_calls in self.route_calls.values():
-            while route_calls and now - route_calls > 3600:
+            while route_calls and now - list(route_calls)[0] > 3600:
                 route_calls.popleft()
 
         # Reset daily metrics if it's a new day

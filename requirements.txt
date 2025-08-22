@@ -33,3 +33,6 @@ aiofiles>=23.0.0
 
 # Background task improvements
 APScheduler>=3.10.0
+psutil
+psutil
+psutil
