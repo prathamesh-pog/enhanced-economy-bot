@@ -256,63 +256,6 @@ class UtilityCog(commands.Cog):
         embed.set_footer(text="💫 The cosmic conversion cycle is eternal • The universe provides! 💫")
         await ctx.send(embed=embed)
 
-    @commands.command(name='backupstatus')
-    @commands.cooldown(1, 30, commands.BucketType.guild)
-    async def backup_status(self, ctx: commands.Context) -> None:
-        """📊 Monitor the cosmic data preservation system! 📊"""
-        embed = discord.Embed(
-            title="📊🛡️ **COSMIC DATA PRESERVATION STATUS** 🛡️📊",
-            description="```Reality preservation systems operational and vigilant!```",
-            color=0x4169E1
-        )
-
-        # Check if backup service exists
-        if hasattr(self.bot, 'backup_service') and self.bot.backup_service:
-            cloud_status = "```🟢 COSMIC ACTIVE\nGitHub Archive: Operational\nAuto-backup: Enabled```"
-        else:
-            cloud_status = "```🟡 DIMENSIONAL DORMANT\nCloud Storage: Not configured\nLocal Only: Active```"
-
-        embed.add_field(
-            name="☁️ **COSMIC CLOUD STORAGE**",
-            value=cloud_status,
-            inline=True
-        )
-
-        embed.add_field(
-            name="💾 **DIMENSIONAL LOCAL STORAGE**",
-            value="```🟢 REALITY SECURED\nLocal Backup: Active\nData Integrity: Perfect```",
-            inline=True
-        )
-
-        embed.add_field(
-            name="⏰ **PRESERVATION SCHEDULE**",
-            value="```Daily: 00:00 UTC\nWeekly: Sunday\nMonthly: 1st of month```",
-            inline=False
-        )
-
-        # Background tasks status
-        if hasattr(self.bot, 'background_tasks') and self.bot.background_tasks:
-            task_status = "🟢 COSMIC ACTIVE"
-            task_desc = "Reality-bending tasks operational"
-        else:
-            task_status = "🔴 VOID DORMANT"
-            task_desc = "Cosmic processes require activation"
-
-        embed.add_field(
-            name="🔄 **COSMIC BACKGROUND PROCESSES**",
-            value="```{}\n{}```".format(task_status, task_desc),
-            inline=False
-        )
-
-        embed.add_field(
-            name="🛡️ **DATA PROTECTION MATRIX**",
-            value="```• Multi-dimensional backup layers\n• Automated preservation rituals\n• Reality corruption resistance\n• Temporal data recovery```",
-            inline=False
-        )
-
-        embed.set_footer(text="💫 Your cosmic data transcends destruction • Eternal preservation guaranteed! 💫")
-        await ctx.send(embed=embed)
-
     @commands.command(name='help')
     async def help_command(self, ctx: commands.Context, *, command: Optional[str] = None) -> None:
         """📖 Access the legendary cosmic knowledge archive! 📖"""
@@ -414,15 +357,14 @@ class UtilityCog(commands.Cog):
             embed.set_footer(text="📖 The cosmic grimoire reveals all • Master these powers to reshape reality! 📖")
 
         await ctx.send(embed=embed)
-
     @commands.command(name='backupstatus')
     @commands.cooldown(1, 30, commands.BucketType.guild)
     async def backup_status(self, ctx: commands.Context) -> None:
-        """📊 Monitor the cosmic backup system status! 📊"""
+        """📊 Monitor the enhanced backup system status! 📊"""
         if not hasattr(self.bot, 'backup_service') or not self.bot.backup_service:
             embed = discord.Embed(
                 title="❌ **BACKUP SERVICE OFFLINE**",
-                description="``````",
+                description="Enhanced backup service not initialized!",
                 color=0xFF0000
             )
             await ctx.send(embed=embed)
@@ -432,66 +374,142 @@ class UtilityCog(commands.Cog):
             status = await self.bot.backup_service.get_backup_status()
 
             embed = discord.Embed(
-                title="📊🛡️ **COSMIC BACKUP SYSTEM STATUS** 🛡️📊",
-                description="``````",
+                title="📊🛡️ **ENHANCED BACKUP SYSTEM STATUS** 🛡️📊",
+                description="Professional backup service with fixed scheduling!",
                 color=0x4169E1
             )
 
             # Scheduler status
-            scheduler_status = "🟢 ACTIVE" if status['scheduler_running'] else "🔴 OFFLINE"
+            scheduler_emoji = "🟢" if status['scheduler_running'] else "🔴"
+            scheduler_status = "ACTIVE" if status['scheduler_running'] else "OFFLINE"
+
             embed.add_field(
-                name="⏰ **SCHEDULED BACKUP SERVICE**",
-                value="``````".format(scheduler_status),
+                name="⏰ **FIXED SCHEDULE SERVICE**",
+                value=f"Status: {scheduler_emoji} {scheduler_status}\nSchedule: 00:00, 06:00, 12:00, 18:00 UTC\nNext: {status['time_until_next']}",
                 inline=True
             )
 
-            # Next backup info
+            # GitHub configuration
+            github_emoji = "✅" if status['github_configured'] else "❌"
+            github_status = "CONFIGURED" if status['github_configured'] else "NOT SET"
+
             embed.add_field(
-                name="📅 **NEXT SCHEDULED BACKUP**",
-                value="``````".format(
-                    status['next_backup'].split('T')[1][:5] + ' UTC',
-                    status['time_until_next'].split('.')
-                ),
+                name="☁️ **GITHUB CLOUD STORAGE**",
+                value=f"Status: {github_emoji} {github_status}\nCloud Backups: {'Enabled' if status['github_configured'] else 'Disabled'}",
                 inline=True
             )
 
             # Last backup info
             if status['last_backup']:
-                last_backup_str = status['last_backup'].split('T')
-                last_backup_display = f"{last_backup_str} {last_backup_str[:5]} UTC"
+                last_backup_dt = datetime.fromisoformat(status['last_backup'])
+                last_backup_str = last_backup_dt.strftime('%m-%d %H:%M UTC')
+
+                # Calculate time since last backup
+                now = datetime.now(timezone.utc)
+                time_since = now - last_backup_dt
+                hours_since = time_since.total_seconds() / 3600
+
+                if hours_since < 1:
+                    time_since_str = f"{int(time_since.total_seconds() / 60)}m ago"
+                else:
+                    time_since_str = f"{hours_since:.1f}h ago"
             else:
-                last_backup_display = "No backups yet"
+                last_backup_str = "No backups yet"
+                time_since_str = "Never"
 
             embed.add_field(
                 name="💾 **LAST BACKUP COMPLETED**",
-                value="``````".format(last_backup_display),
+                value=f"Date: {last_backup_str}\nTime: {time_since_str}",
                 inline=True
             )
 
             # Emergency backup status
-            emergency_status = "✅ ENABLED" if status['emergency_backup_enabled'] else "❌ DISABLED"
+            emergency_emoji = "✅" if status['emergency_backup_enabled'] else "❌"
+            emergency_status = "ENABLED" if status['emergency_backup_enabled'] else "DISABLED"
+
             embed.add_field(
-                name="🚨 **EMERGENCY BACKUP**",
-                value="``````".format(emergency_status, status['cooldown_hours']),
+                name="🚨 **SHUTDOWN PROTECTION**",
+                value=f"Status: {emergency_emoji} {emergency_status}\nCooldown: {status['cooldown_hours']}h\nAuto-Trigger: On shutdown",
+                inline=True
+            )
+
+            # Backup counts
+            embed.add_field(
+                name="📈 **BACKUP STATISTICS**",
+                value=f"Local Backups: {status['local_backup_count']}\nEmergency Backups: {status['emergency_backup_count']}\nRetention: 20 local max",
                 inline=True
             )
 
             embed.add_field(
                 name="🛡️ **PROTECTION FEATURES**",
-                value="``````",
+                value="• Fixed 6-hour backup schedule\n• Automatic shutdown detection\n• GitHub cloud redundancy\n• Emergency backup system\n• Persistent state tracking",
                 inline=False
             )
 
-            embed.set_footer(text="💫 Your data is eternally protected • Professional backup guarantee! 💫")
+            embed.set_footer(text="💫 Enhanced backup system • Your data transcends time and space! 💫")
             await ctx.send(embed=embed)
 
         except Exception as e:
             embed = discord.Embed(
                 title="❌ **BACKUP STATUS ERROR**",
-                description="``````".format(str(e)),
+                description=f"Error retrieving enhanced backup status: {str(e)}",
                 color=0xFF0000
             )
             await ctx.send(embed=embed)
+
+        @commands.command(name='services')
+        @commands.has_permissions(administrator=True)
+        async def service_status(self, ctx: commands.Context) -> None:
+            """🔧 Display comprehensive service status."""
+            try:
+                status = await self.bot.get_service_status()
+
+                embed = discord.Embed(
+                    title="🔧⚙️ **SERVICE STATUS DASHBOARD** ⚙️🔧",
+                    description="Comprehensive bot service health report",
+                    color=0x4169E1
+                )
+
+                # Core services
+                core_services = []
+                core_services.append(f"🗄️ Database: {'✅ Active' if status['database'] else '❌ Offline'}")
+                core_services.append(f"💾 Backup: {'✅ Active' if status['backup_service'] else '❌ Offline'}")
+                core_services.append(f"🔄 Tasks: {'✅ Running' if status['background_tasks'] else '❌ Stopped'}")
+                core_services.append(f"🌐 Web Server: {'✅ Online' if status['web_server'] else '❌ Offline'}")
+
+                embed.add_field(
+                    name="🛠️ **CORE SERVICES**",
+                    value="\n".join(core_services),
+                    inline=True
+                )
+
+                # Optional services
+                optional_services = []
+                optional_services.append(f"📊 Metrics: {'✅ Active' if status['metrics_service'] else '⚠️ Disabled'}")
+                optional_services.append(f"🏥 Health: {'✅ Active' if status['health_service'] else '⚠️ Disabled'}")
+                optional_services.append(f"📦 Cogs: {status['cogs_loaded']} loaded")
+
+                embed.add_field(
+                    name="🔧 **OPTIONAL SERVICES**",
+                    value="\n".join(optional_services),
+                    inline=True
+                )
+
+                # Service details
+                if status.get('backup_details'):
+                    backup_info = status['backup_details']
+                    if 'error' not in backup_info:
+                        embed.add_field(
+                            name="💾 **BACKUP SERVICE DETAILS**",
+                            value=f"Scheduler: {'Running' if backup_info['scheduler_running'] else 'Stopped'}\nNext Backup: {backup_info['next_backup']}\nGitHub: {'Connected' if backup_info['github_configured'] else 'Not configured'}",
+                            inline=False
+                        )
+
+                embed.set_footer(text="🔧 All systems operational • Enterprise-grade reliability")
+                await ctx.send(embed=embed)
+
+            except Exception as e:
+                await ctx.send(f"❌ Error retrieving service status: {str(e)}")
 
 async def setup(bot):
     """Setup function for the cog."""
