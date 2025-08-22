@@ -161,6 +161,7 @@ class EnhancedGitHubBackupService:
         except AttributeError:
             # SIGBREAK doesn't exist on non-Windows systems
             pass
+            pass
 
     async def graceful_shutdown(self):
         """Perform graceful shutdown with emergency backup if needed."""
@@ -615,4 +616,10 @@ class EnhancedGitHubBackupService:
                     }
 
                     async with session.delete(delete_url, headers=headers, json=delete_data) as response:
-                        if response.status == 200
+                        if response.status == 200:
+                            self.logger.info(f"🗑️ Deleted old GitHub backup: {file_info['name']}")
+                        else:
+                            self.logger.warning(f"⚠️ Failed to delete {file_info['name']}: {response.status}")
+
+                except Exception as e:
+                    self.logger.error(f"❌ Error deleting backup {file_info['name']}: {e}")
