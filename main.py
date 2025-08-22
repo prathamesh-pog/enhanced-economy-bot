@@ -10,11 +10,10 @@ from typing import Dict, Any, Union  # FIXED: Added Union for type compatibility
 
 import discord
 from discord.ext import commands
-from pydantic import BaseModel  # ADDED: For Settings compatibility
 
 # Import your bot components
 from src.core.database import DatabaseManager
-from src.core.config import DatabaseConfig
+from src.core.config import DatabaseConfig, Settings
 from src.tasks.background_tasks import BackgroundTasks
 from src.web.app import create_flask_app, run_flask_app
 from typing import TYPE_CHECKING
@@ -30,7 +29,7 @@ if TYPE_CHECKING or GITHUB_CONFIGURED:
 else:
     # Create dummy class with all required methods to prevent "unknown member" errors
     class BackupService:  # type: ignore[assignment,name-defined]
-        def __init__(self, *args, **kwargs):
+        def __init__(self, settings=None):
             pass
 
         async def start_scheduled_backups(self):
@@ -68,15 +67,7 @@ DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///spirit_bot.db')
 # Discord bot setup
 intents = discord.Intents.all()
 
-# FIXED: Pydantic-compatible settings classes
-class DatabaseSettings(BaseModel):
-    url: str
-
-class Settings(BaseModel):
-    database: DatabaseSettings
-
-    class Config:
-        extra = "allow"  # Allow extra fields to prevent validation errors
+# Settings are imported from src.core.config
 
 
 class SpiritBot(commands.Bot):
@@ -134,19 +125,19 @@ class SpiritBot(commands.Bot):
             raise  # Stop bot if database fails
 
         # 2. Initialize backup service (optional) - FIXED
-        if GITHUB_CONFIGURED:
-            try:
-                backup_settings = self.create_backup_settings()
+        try:
+            backup_settings = self.create_backup_settings()
+            if GITHUB_CONFIGURED:
                 self.backup_service = BackupService(backup_settings)
                 await self.backup_service.start_scheduled_backups()
                 logger.info("✅ Enhanced backup service initialized")
-            except Exception as e:
-                logger.error(f"❌ Backup service initialization failed: {e}")
-                self.backup_service = None
-                initialization_errors.append("Backup Service")
-        else:
-            logger.info("ℹ️ GitHub backup not configured - backup service disabled")
-            self.backup_service = BackupService()  # Use dummy service
+            else:
+                logger.info("ℹ️ GitHub backup not configured - backup service disabled")
+                self.backup_service = BackupService(backup_settings)  # Use dummy service
+        except Exception as e:
+            logger.error(f"❌ Backup service initialization failed: {e}")
+            self.backup_service = None
+            initialization_errors.append("Backup Service")
 
         # 3. Initialize metrics service (optional)
         try:
@@ -204,7 +195,9 @@ class SpiritBot(commands.Bot):
 
     def create_backup_settings(self):  # FIXED: Returns proper Pydantic model
         """Create pydantic-compatible settings object for backup service."""
-        return Settings(database=DatabaseSettings(url=DATABASE_URL))
+        return Settings(
+            database=DatabaseConfig(url=DATABASE_URL)
+        )
 
     async def load_all_cogs(self):
         """Load all bot cogs with error handling."""
