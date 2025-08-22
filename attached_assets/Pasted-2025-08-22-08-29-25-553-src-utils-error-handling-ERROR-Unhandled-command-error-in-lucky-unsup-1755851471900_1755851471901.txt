@@ -1,0 +1,63 @@
+2025-08-22 08:29:25,553 - src.utils.error_handling - ERROR - Unhandled command error in lucky: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:29:33,722 - src.utils.error_handling - ERROR - Unhandled command error in unlucky: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:29:37,912 - src.utils.error_handling - ERROR - Unhandled command error in top: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:29:52,006 - src.events.listeners - INFO - ✅ Command 'coinflip' used by xiao_s428 in [Xiao]™'s serve
+2025-08-22 08:30:02,980 - src.events.listeners - INFO - ✅ Command 'spbal' used by xiao_s428 in [Xiao]™'s serve
+2025-08-22 08:30:10,478 - src.services.health_service - INFO - 🧹 Periodic data cleanup completed
+^C2025-08-22 08:30:34,796 - __main__ - INFO - 🔔 Received signal 2, initiating graceful shutdown...
+2025-08-22 08:30:40,485 - __main__ - INFO - 🛑 Shutting down Spirit Bot Enterprise Edition...
+2025-08-22 08:30:40,485 - __main__ - INFO - ✅ Backup service shutdown complete
+2025-08-22 08:30:40,485 - src.tasks.background_tasks - INFO - 🛑 All background tasks stopped
+2025-08-22 08:30:40,485 - __main__ - INFO - ✅ Background tasks stopped
+2025-08-22 08:30:40,485 - sqlalchemy.pool.impl.StaticPool - ERROR - Exception closing connection <AdaptedConnection <Connection(Thread-1, stopped daemon 139646393022144)>>
+Traceback (most recent call last):
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/runners.py", line 190, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/base_events.py", line 641, in run_until_complete
+    self.run_forever()
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/base_events.py", line 608, in run_forever
+    self._run_once()
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/base_events.py", line 1936, in _run_once
+    handle._run()
+  File "/nix/store/7d088dip86hlzri9sk0h78b63yfmx0a0-python3-3.11.13/lib/python3.11/asyncio/events.py", line 84, in _run
+    self._context.run(self._callback, *self._args)
+  File "/home/runner/workspace/main.py", line 292, in <lambda>
+    asyncio.get_event_loop().call_later(3.0, lambda: sys.exit(0))
+                                                     ^^^^^^^^^^^
+SystemExit: 0
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/pool/base.py", line 374, in _close_connection
+    self._dialect.do_close(connection)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/engine/default.py", line 720, in do_close
+    dbapi_connection.close()
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/dialects/sqlite/aiosqlite.py", line 314, in close
+    self.await_(self._connection.close())
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 132, in await_only
+    return current.parent.switch(awaitable)  # type: ignore[no-any-return,attr-defined] # noqa: E501
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/sqlalchemy/util/_concurrency_py3k.py", line 196, in greenlet_spawn
+    value = await result
+            ^^^^^^^^^^^^
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiosqlite/core.py", line 168, in close
+    await self._execute(self._conn.close)
+  File "/home/runner/workspace/.pythonlibs/lib/python3.11/site-packages/aiosqlite/core.py", line 122, in _execute
+    return await future
+           ^^^^^^^^^^^^
+asyncio.exceptions.CancelledError
+2025-08-22 08:30:40,489 - __main__ - INFO - 🛑 Shutting down Spirit Bot Enterprise Edition...
+2025-08-22 08:30:40,489 - __main__ - INFO - ✅ Backup service shutdown complete
+2025-08-22 08:30:40,489 - src.tasks.background_tasks - INFO - 🛑 All background tasks stopped
+2025-08-22 08:30:40,489 - __main__ - INFO - ✅ Background tasks stopped
+2025-08-22 08:30:40,490 - src.core.database - INFO - ✅ Database connections closed
+2025-08-22 08:30:40,490 - __main__ - INFO - ✅ Database connections closed
+2025-08-22 08:30:40,493 - __main__ - INFO - ✅ Bot shutdown complete
