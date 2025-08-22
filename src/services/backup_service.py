@@ -3,7 +3,6 @@
 import os
 import gzip
 import base64
-import shutil
 import asyncio
 import logging
 import signal
@@ -55,12 +54,12 @@ class EnhancedGitHubBackupService:
         # Initialize encryption if available
         if self.enable_encryption:
             encryption_key = os.getenv("BACKUP_ENCRYPTION_KEY")
-            if encryption_key:
+            if encryption_key and Fernet is not None:
                 self.cipher = Fernet(encryption_key.encode())
                 self.logger.info("🔐 Backup encryption enabled")
             else:
                 self.enable_encryption = False
-                self.logger.warning("⚠️ BACKUP_ENCRYPTION_KEY not found - encryption disabled")
+                self.logger.warning("⚠️ BACKUP_ENCRYPTION_KEY not found or cryptography unavailable - encryption disabled")
 
         # Fixed scheduling configuration
         self.scheduler = AsyncIOScheduler(timezone=timezone.utc)
@@ -294,19 +293,20 @@ class EnhancedGitHubBackupService:
             for temp_file in temp_files:
                 try:
                     Path(temp_file).unlink()
-                except:
+                except Exception:
                     pass
 
-            file_size = Path(backup_path).stat().st_size
-            return True, f"Backup verified: {table_count} tables, {user_count} users, {file_size:,} bytes"
+            return True, f"Backup verified: {table_count} tables, {user_count} users, {Path(backup_path).stat().st_size:,} bytes"
 
         except Exception as e:
             # Clean up temporary files on error
-            for temp_file in temp_files:
-                try:
-                    Path(temp_file).unlink()
-                except:
-                    pass
+            if 'temp_files' in locals():
+                for temp_file in temp_files:
+                    try:
+                        if os.path.exists(temp_file):
+                            os.unlink(temp_file)
+                    except Exception:
+                        pass
             return False, f"Verification failed: {str(e)}"
 
     async def start_scheduled_backups(self):
@@ -379,15 +379,15 @@ class EnhancedGitHubBackupService:
 
                 self.backup_metrics["total_backups"] += 1
                 self.backup_metrics["successful_uploads"] += 1
-                self.backup_metrics["last_backup_duration"] = duration
+                self.backup_metrics["last_backup_duration"] = int(duration)
 
                 # Calculate rolling averages
                 if self.backup_metrics["total_backups"] > 0:
-                    self.backup_metrics["average_backup_size"] = (
+                    self.backup_metrics["average_backup_size"] = int(
                         (self.backup_metrics["average_backup_size"] * (self.backup_metrics["total_backups"] - 1) + file_size) 
                         / self.backup_metrics["total_backups"]
                     )
-                    self.backup_metrics["average_upload_time"] = (
+                    self.backup_metrics["average_upload_time"] = int(
                         (self.backup_metrics["average_upload_time"] * (self.backup_metrics["successful_uploads"] - 1) + duration)
                         / self.backup_metrics["successful_uploads"]
                     )
@@ -525,8 +525,9 @@ class EnhancedGitHubBackupService:
                     async with session.get(check_url, headers=headers) as check_response:
                         sha = None
                         if check_response.status == 200:
-                            existing_file = await check_response.json()
-                            sha = existing_file["sha"]
+                            response_data = await check_response.json()
+                            if response_data and 'sha' in response_data:
+                                sha = response_data['sha']
 
                     # Prepare enhanced commit data
                     features = []
@@ -801,9 +802,6 @@ class EnhancedGitHubBackupService:
         except Exception as e:
             self.logger.error(f"❌ Error stopping enhanced scheduler: {e}")
 
-    # Additional methods from original file (cleanup_old_backups, list_github_backups, etc.)
-    # would continue here with the same enhancements...
-
     async def cleanup_old_backups(self) -> None:
         """Enhanced cleanup with detailed logging and metrics."""
         try:
@@ -994,8 +992,9 @@ class EnhancedGitHubBackupService:
                                 async with session.get(backups_url, headers=headers) as backups_response:
                                     backup_count = 0
                                     if backups_response.status == 200:
-                                        files = await backups_response.json()
-                                        backup_count = len([f for f in files if any(f['name'].endswith(ext) for ext in ['.db', '.gz', '.encrypted'])])
+                                        response_data = await backups_response.json()
+                                        if response_data:
+                                            backup_count = len([f for f in response_data if any(f['name'].endswith(ext) for ext in ['.db', '.gz', '.encrypted'])])
 
                                 features = []
                                 if self.enable_compression:
