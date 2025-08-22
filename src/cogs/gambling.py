@@ -26,8 +26,8 @@ class GamblingCog(commands.Cog):
             await self.bot.db.create_user(ctx.author.id, ctx.guild.id)
             user_data = await self.bot.db.get_user(ctx.author.id)
 
-        # Extract balance value if it's a Row object
-        balance = user_data.balance if hasattr(user_data, 'balance') else user_data[1]
+        # Get balance - user_data is a User object, not a Row
+        balance = user_data.balance
 
         guess = guess.lower()
 

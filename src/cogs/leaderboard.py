@@ -141,68 +141,68 @@ class LeaderboardCog(commands.Cog):
     @commands.command(name='unlucky')
     @commands.cooldown(1, 10, commands.BucketType.guild)
     async def unlucky_players(self, ctx: commands.Context) -> None:
-        """💀 The tragic Hall of Cosmic Devastation! 💀"""
+        """💸 The cosmic void claims its tributes! 💸"""
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
-        loss_leaders = await self.db.get_monthly_gambling_stats(current_month, 'losses', 10)
+        monthly_stats = await self.db.get_monthly_gambling_stats(current_month, 'losses', 10)
 
         embed = discord.Embed(
-            title="💀🌌 **HALL OF COSMIC DEVASTATION** 🌌💀",
-            description="```Monthly devastation report for {}```".format(current_month),
+            title="💸🌑 **VOID TRIBUTE COLLECTORS** 🌑💸",
+            description="```The darkness hungers and these souls have fed it well...```",
             color=0x8B0000
         )
 
-        doom_emojis = ["💀", "☠️", "👹", "😈", "🔥", "⚡", "💸", "😭", "💔", "🌑"]
+        medal_emojis = ["💀", "🌑", "💸", "⚫", "🕳️", "🌚", "⚰️", "🗿", "💔", "🔮"]
 
-        loss_text = ""
-        total_losses = 0
-        biggest_loss = 0
+        tribute_text = ""
+        total_lost = 0
+        highest_loss = 0
 
-        for i, stats in enumerate(loss_leaders[:10]):
-            user = self.bot.get_user(int(stats['user_id']))
+        for i, user_data in enumerate(monthly_stats[:10]):
+            user = self.bot.get_user(int(user_data['user_id']))
             username = user.display_name if user else "Lost Soul"
-            losses = int(stats.get('losses', 0))
-            total_losses += losses
+            losses = int(user_data.get('losses', 0))
+            total_lost += losses
 
             if i == 0:
-                biggest_loss = losses
-                doom_title = "💀 **VOID'S CHOSEN SACRIFICE**"
+                highest_loss = losses
+                void_title = "💀 **VOID CHAMPION**"
             elif i == 1:
-                doom_title = "☠️ **DARKNESS EMBRACED**"
+                void_title = "🌑 **DARKNESS BEARER**"
             elif i == 2:
-                doom_title = "👹 **SHADOW'S DISCIPLE**"
+                void_title = "💸 **TRIBUTE MASTER**"
             else:
-                doom_title = "💸 **Fallen Gambler**"
+                void_title = "⚫ **Void Servant**"
 
-            loss_text += "{} {} **{}** - `{:,}` SP lost\n".format(doom_emojis[i], doom_title, username, losses)
+            tribute_text += "{} {} **{}** - `{:,}` SP lost\n".format(medal_emojis[i], void_title, username, losses)
 
-        if not loss_text:
-            loss_text = "``````"
+        if not tribute_text:
+            tribute_text = "``````"
 
         embed.add_field(
-            name="💸 **VOID'S TRAGIC HARVEST**",
-            value=loss_text,
+            name="💸 **THE VOID'S CHOSEN VESSELS**",
+            value=tribute_text,
             inline=False
         )
 
         embed.add_field(
-            name="🌑 **TOTAL COSMIC DEVASTATION**",
-            value="`{:,} SP`".format(total_losses),
+            name="🌑 **TOTAL VOID TRIBUTE**",
+            value="`{:,} SP`".format(total_lost),
             inline=True
         )
 
         embed.add_field(
-            name="💔 **GREATEST SACRIFICE**",
-            value="`{:,} SP`".format(biggest_loss),
+            name="💀 **SUPREME SACRIFICE**",
+            value="`{:,} SP`".format(highest_loss),
             inline=True
         )
 
         embed.add_field(
-            name="⚠️ **COSMIC WARNING FROM THE VOID**",
-            value="`The void hungers for more... gamble with wisdom!`",
-            inline=False
+            name="⚖️ **COSMIC BALANCE**",
+            value="`The void consumes all`",
+            inline=True
         )
 
-        embed.set_footer(text="💀 Monthly Devastation Report • {} • The void remembers all! 💀".format(current_month))
+        embed.set_footer(text="💸 Every loss fuels the cosmic darkness • The void remembers all! 💸")
         await ctx.send(embed=embed)
 
     @commands.command(name='lose')

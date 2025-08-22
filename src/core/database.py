@@ -400,6 +400,19 @@ class DatabaseManager:
             self.logger.error(f"❌ Error getting user gambling stats for user {user_id}: {e}")
             return {'total_wins': 0, 'total_losses': 0, 'total_games': 0}
 
+    async def update_balance(self, user_id: int, new_balance: int) -> bool:
+        """Update user's balance."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('UPDATE users SET balance = :balance WHERE id = :user_id'),
+                    {'balance': new_balance, 'user_id': user_id}
+                )
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error updating balance for user {user_id}: {e}")
+            return False
+
     async def check_integrity(self) -> bool:
         """Check database integrity."""
         try:
