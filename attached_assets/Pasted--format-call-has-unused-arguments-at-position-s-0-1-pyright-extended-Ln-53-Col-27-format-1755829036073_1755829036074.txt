@@ -1,0 +1,66 @@
+.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 53, Col 27
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 120, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 126, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 137, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 146, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 153, Col 23
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 183, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 189, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 195, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 218, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 259, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 265, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 288, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 294, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 335, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 341, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 364, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 370, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 420, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 456, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 462, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2, 3, 4
+(pyright-extended)
+Ln 4

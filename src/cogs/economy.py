@@ -18,6 +18,10 @@ class EconomyCog(commands.Cog):
         self.db: DatabaseManager = bot.db
         self.cooldowns = CooldownManager()
 
+    def make_streak_bar(self, streak: int, max_streak: int = 5) -> str:
+        """Create a colored streak progress bar."""
+        return ''.join('🟩' if i < streak else '🟥' for i in range(max_streak))
+
     @commands.command(name='daily')
     @commands.guild_only()
     @commands.cooldown(1, 86400, commands.BucketType.user)
@@ -73,12 +77,12 @@ class EconomyCog(commands.Cog):
         # Update streak
         streak = user.update_daily_streak()
         total_reward = base_reward + role_bonus
+        show_full_bar = False
 
         # Streak bonus with epic messaging
-        streak_multiplier = 1
         if streak >= 5:
-            streak_multiplier = 2
             total_reward *= 2
+            show_full_bar = True  # Show completed bar before reset
             user.daily_streak = 0
 
         # Handle None spirit_points
@@ -98,7 +102,7 @@ class EconomyCog(commands.Cog):
         )
 
         # Create EPIC response embed
-        if streak >= 5:
+        if show_full_bar:
             embed = discord.Embed(
                 title="🌟🔥 **LEGENDARY STREAK ACHIEVED!** 🔥🌟",
                 description="``````",
@@ -123,10 +127,17 @@ class EconomyCog(commands.Cog):
             inline=True
         )
 
+        # 🔥 EPIC COLORED STREAK BAR
+        display_streak = 5 if show_full_bar else streak
+        streak_bar = self.make_streak_bar(display_streak, 5)
+        remaining_streak = 0 if show_full_bar else 5 - streak
+
         embed.add_field(
-            name="🔥 **STREAK PROGRESS**", 
-            value="``````".format(streak, 5-streak if streak < 5 else 0), 
-            inline=True
+            name="🔥 **COSMIC STREAK PROGRESSION**", 
+            value="``````".format(
+                streak_bar, display_streak, remaining_streak
+            ), 
+            inline=False  # Make it stand out more
         )
 
         if role_bonus:
@@ -136,7 +147,7 @@ class EconomyCog(commands.Cog):
                 inline=True
             )
 
-        if streak >= 5:
+        if show_full_bar:
             embed.add_field(
                 name="🌟 **STREAK LEGEND BONUS**", 
                 value="``````".format(total_reward//2, total_reward), 
