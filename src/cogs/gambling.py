@@ -23,6 +23,9 @@ class GamblingCog(commands.Cog):
         # Check user balance
         user_data = await self.bot.db.get_user(ctx.author.id)
         if user_data is None:
+            if ctx.guild is None:
+                await ctx.send("❌ This command can only be used in a server.", delete_after=10)
+                return
             await self.bot.db.create_user(ctx.author.id, ctx.guild.id)
             user_data = await self.bot.db.get_user(ctx.author.id)
 
