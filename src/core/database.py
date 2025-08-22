@@ -249,7 +249,7 @@ class DatabaseManager:
             return False
 
     # ===== LEADERBOARD FUNCTIONS =====
-    # FIXED: Proper return type and return on all code paths
+    # FIXED: Proper return type and casting
     async def get_leaderboard(self, field: str = 'balance', limit: int = 10) -> List[Dict[str, Any]]:
         """Get leaderboard data."""
         try:
@@ -260,8 +260,8 @@ class DatabaseManager:
                         {'limit': limit}
                     )
                     rows = result.fetchall()
-                    # FIXED: Use correct row indices
-                    return [{'user_id': str(row[0]), field: row} for row in rows if len(row) >= 2]
+                    # FIXED: Use correct row indices and extract values properly
+                    return [{'user_id': str(row[0]), field: int(row[1])} for row in rows if len(row) >= 2]
                 else:
                     return []  # Invalid field
         except Exception as e:
