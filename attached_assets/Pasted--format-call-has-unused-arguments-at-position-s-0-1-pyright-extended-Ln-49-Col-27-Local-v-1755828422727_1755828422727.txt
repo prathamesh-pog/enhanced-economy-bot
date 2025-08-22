@@ -1,0 +1,69 @@
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 49, Col 27
+Local variable `streak_multiplier` is assigned to but never used
+(pyright-extended)
+Ln 80, Col 13
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 116, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 122, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 128, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 135, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 142, Col 23
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 172, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 178, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 184, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 207, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 248, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 254, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 277, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 283, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 324, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 330, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 353, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 359, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 409, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 445, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 451, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2, 3, 4
+(pyright-extended)
+Ln 459, Col 19

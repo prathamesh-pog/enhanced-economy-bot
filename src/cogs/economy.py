@@ -1,4 +1,4 @@
-"""Economy commands with proper error handling and rate limiting."""
+"""Economy commands with EPIC flashy embeds and cosmic themes."""
 
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -11,7 +11,7 @@ from src.utils.cooldowns import CooldownManager
 
 
 class EconomyCog(commands.Cog):
-    """Economy system commands."""
+    """Economy system commands with EPIC cosmic flair."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -22,7 +22,7 @@ class EconomyCog(commands.Cog):
     @commands.guild_only()
     @commands.cooldown(1, 86400, commands.BucketType.user)
     async def claim_daily(self, ctx: commands.Context) -> None:
-        """Claim daily reward."""
+        """⚡ Harvest your cosmic energy from the universe! ⚡"""
         if not isinstance(ctx.author, discord.Member):
             await ctx.send("❌ This command can only be used in a server.")
             return
@@ -30,10 +30,8 @@ class EconomyCog(commands.Cog):
         user = await self.db.get_user(ctx.author.id)
 
         if not user.can_claim_daily():
-            # FIXED: Handle None case for last_daily
             if user.last_daily is None:
-                # If no last_daily, allow claim
-                pass
+                pass  # Allow first claim
             else:
                 next_claim = user.last_daily + timedelta(days=1)
                 time_left = next_claim - datetime.now(timezone.utc)
@@ -41,10 +39,24 @@ class EconomyCog(commands.Cog):
                 minutes = remainder // 60
 
                 embed = discord.Embed(
-                    title="⏰ Daily Reward Cooldown",
-                    description=f"Come back in {hours}h {minutes}m",
-                    color=0xff6b47
+                    title="⏰🌌 **COSMIC ENERGY RECHARGING** 🌌⏰",
+                    description="``````",
+                    color=0xFF6B47
                 )
+
+                embed.add_field(
+                    name="⏳ **ENERGY RESTORATION TIME**",
+                    value="``````".format(hours, minutes),
+                    inline=False
+                )
+
+                embed.add_field(
+                    name="🔮 **COSMIC WISDOM**",
+                    value="``````",
+                    inline=False
+                )
+
+                embed.set_footer(text="🌌 The cosmic cycle continues • Return when the stars align! 🌌")
                 await ctx.send(embed=embed)
                 return
 
@@ -62,12 +74,14 @@ class EconomyCog(commands.Cog):
         streak = user.update_daily_streak()
         total_reward = base_reward + role_bonus
 
-        # Streak bonus
+        # Streak bonus with epic messaging
+        streak_multiplier = 1
         if streak >= 5:
+            streak_multiplier = 2
             total_reward *= 2
             user.daily_streak = 0
 
-        # FIXED: Ensure spirit_points is not None before addition
+        # Handle None spirit_points
         if user.spirit_points is None:
             user.spirit_points = 100
 
@@ -80,144 +94,280 @@ class EconomyCog(commands.Cog):
             'daily_reward', 
             total_reward, 
             'spirit_points',
-            f"Daily reward (streak: {streak})"
+            "Daily cosmic energy harvest (streak: {})".format(streak)
         )
 
-        # Create response embed
-        embed = discord.Embed(
-            title="⚡ Daily Energy Harvested",
-            description=f"You received **{total_reward:,} SP**",
-            color=0x4169e1
+        # Create EPIC response embed
+        if streak >= 5:
+            embed = discord.Embed(
+                title="🌟🔥 **LEGENDARY STREAK ACHIEVED!** 🔥🌟",
+                description="``````",
+                color=0xFF1493
+            )
+        else:
+            embed = discord.Embed(
+                title="⚡🌟 **COSMIC ENERGY HARVESTED** 🌟⚡",
+                description="``````",
+                color=0x4169E1
+            )
+
+        embed.add_field(
+            name="💎 **ENERGY RECEIVED**", 
+            value="``````".format(total_reward), 
+            inline=True
         )
 
-        embed.add_field(name="Current Balance", value=f"{user.spirit_points:,} SP", inline=True)
-        embed.add_field(name="Streak", value=f"{streak}/5", inline=True)
+        embed.add_field(
+            name="🔋 **CURRENT POWER LEVEL**", 
+            value="``````".format(user.spirit_points), 
+            inline=True
+        )
+
+        embed.add_field(
+            name="🔥 **STREAK PROGRESS**", 
+            value="``````".format(streak, 5-streak if streak < 5 else 0), 
+            inline=True
+        )
 
         if role_bonus:
-            embed.add_field(name="Role Bonus", value=f"+{role_bonus} SP", inline=True)
+            embed.add_field(
+                name="👑 **COSMIC HIERARCHY BONUS**", 
+                value="``````".format(role_bonus), 
+                inline=True
+            )
 
+        if streak >= 5:
+            embed.add_field(
+                name="🌟 **STREAK LEGEND BONUS**", 
+                value="``````".format(total_reward//2, total_reward), 
+                inline=False
+            )
+
+        embed.add_field(
+            name="🔮 **TOMORROW'S PROPHECY**", 
+            value="``````", 
+            inline=False
+        )
+
+        embed.set_footer(text="🌌 Daily cosmic energy cycle complete • The universe provides! 🌌")
         await ctx.send(embed=embed)
 
     @commands.command(name='balance', aliases=['bal'])
     async def check_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
-        """Check Spirit Stones balance."""
+        """💰 Behold the cosmic wealth and power levels! 💰"""
         target = member or ctx.author
         user = await self.db.get_user(target.id)
 
         embed = discord.Embed(
-            title=f"💰 {target.display_name}'s Treasury",
-            color=0xffd700
+            title="💎✨ **{}'S COSMIC TREASURY** ✨💎".format(target.display_name.upper()),
+            description="``````",
+            color=0xFFD700
         )
 
-        embed.add_field(name="💎 Spirit Stones", value=f"{user.balance:,} SS", inline=True)
-        embed.add_field(name="⚡ Spirit Points", value=f"{user.spirit_points:,} SP", inline=True)
-        embed.add_field(name="💰 Total Wealth", value=f"{user.total_wealth:,}", inline=True)
+        # Calculate total wealth
+        total_wealth = (user.balance or 0) + (user.spirit_points or 0)
+
+        embed.add_field(
+            name="💎 **SPIRIT STONES**", 
+            value="``````".format(user.balance or 0), 
+            inline=True
+        )
+
+        embed.add_field(
+            name="⚡ **SPIRIT POINTS**", 
+            value="``````".format(user.spirit_points or 0), 
+            inline=True
+        )
+
+        embed.add_field(
+            name="🌟 **TOTAL COSMIC WEALTH**", 
+            value="``````".format(total_wealth), 
+            inline=True
+        )
+
+        # Add wealth tier assessment
+        if total_wealth >= 100000:
+            wealth_status = "🏆 **COSMIC EMPEROR**"
+            wealth_desc = "The universe bows to your power!"
+        elif total_wealth >= 50000:
+            wealth_status = "👑 **STELLAR SOVEREIGN**"
+            wealth_desc = "Galaxies tremble at your wealth!"
+        elif total_wealth >= 20000:
+            wealth_status = "💎 **VOID MASTER**"
+            wealth_desc = "Reality bends to your will!"
+        elif total_wealth >= 5000:
+            wealth_status = "🌟 **RISING LEGEND**"
+            wealth_desc = "Your legend begins to spread!"
+        else:
+            wealth_status = "✨ **COSMIC NEWCOMER**"
+            wealth_desc = "Your journey to greatness starts here!"
+
+        embed.add_field(
+            name="🎯 **COSMIC STATUS**", 
+            value="``````".format(wealth_status, wealth_desc), 
+            inline=False
+        )
 
         embed.set_thumbnail(url=target.display_avatar.url)
+        embed.set_footer(text="💫 Wealth transcends understanding • The cosmos acknowledges your power! 💫")
         await ctx.send(embed=embed)
 
     @commands.command(name='ssbal')
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def spirit_stones_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
-        """Check Spirit Stones balance with wealth tiers."""
+        """💎 Witness the crystallized cosmic wealth! 💎"""
         user_target = member or ctx.author
         user_data = await self.db.get_user(user_target.id)
-        balance = user_data.balance or 0  # Handle None case
+        balance = user_data.balance or 0
 
-        # Wealth tier determination
+        # Epic wealth tier determination
         if balance >= 100000:
-            tier, tier_color, tier_emoji = "LEGEND", 0xFFD700, "🏆"
+            tier, tier_color, tier_emoji = "COSMIC EMPEROR", 0xFFD700, "👑"
+            tier_desc = "Reality itself acknowledges your supremacy!"
         elif balance >= 50000:
-            tier, tier_color, tier_emoji = "ELITE", 0x9932CC, "💎"
+            tier, tier_color, tier_emoji = "STELLAR SOVEREIGN", 0x9932CC, "💎"
+            tier_desc = "Galaxies sing tales of your wealth!"
         elif balance >= 20000:
-            tier, tier_color, tier_emoji = "MASTER", 0x4169E1, "⚡"
+            tier, tier_color, tier_emoji = "VOID MASTER", 0x4169E1, "⚡"
+            tier_desc = "The darkness yields to your power!"
         elif balance >= 5000:
-            tier, tier_color, tier_emoji = "RISING", 0x32CD32, "🌟"
+            tier, tier_color, tier_emoji = "RISING LEGEND", 0x32CD32, "🌟"
+            tier_desc = "Your legend echoes through the cosmos!"
         else:
-            tier, tier_color, tier_emoji = "BEGINNER", 0x708090, "🔰"
+            tier, tier_color, tier_emoji = "COSMIC NEWCOMER", 0x708090, "✨"
+            tier_desc = "Your ascension to greatness begins!"
 
         embed = discord.Embed(
-            title=f"💰 **{user_target.display_name.upper()}'S TREASURY**",
+            title="💎🌟 **{}'S CRYSTALLIZED POWER VAULT** 🌟💎".format(user_target.display_name.upper()),
+            description="``````",
             color=tier_color
         )
 
-        embed.add_field(name="💎 **Spirit Stones**", value=f"`{balance:,} SS`", inline=True)
-        embed.add_field(name="🏅 **Wealth Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
+        embed.add_field(
+            name="💎 **CRYSTALLIZED WEALTH**", 
+            value="``````".format(balance), 
+            inline=True
+        )
 
-        # FIXED: Use progress_percent and create visual progress bar
+        embed.add_field(
+            name="🏅 **COSMIC HIERARCHY**", 
+            value="``````".format(tier_emoji, tier), 
+            inline=True
+        )
+
+        # Epic progress tracking
         next_requirements = [5000, 20000, 50000, 100000]
         next_tier = next((req for req in next_requirements if balance < req), 100000)
-        progress_percent = min((balance / next_tier) * 100, 100) if balance < 100000 else 100
 
-        # Create progress bar
-        bar_length = 10
+        if balance >= 100000:
+            progress_percent = 100
+            progress_desc = "MAXIMUM COSMIC POWER ACHIEVED!"
+        else:
+            progress_percent = min((balance / next_tier) * 100, 100)
+            remaining = next_tier - balance
+            progress_desc = "{:,} SS to next cosmic tier!".format(remaining)
+
+        # Create epic progress bar
+        bar_length = 12
         filled_blocks = int((progress_percent / 100) * bar_length)
         progress_bar = '█' * filled_blocks + '░' * (bar_length - filled_blocks)
 
         embed.add_field(
-            name="📊 **Progress**", 
-            value=f"`{progress_bar}` {progress_percent:.1f}%", 
+            name="📊 **ASCENSION PROGRESS**", 
+            value="``````".format(progress_bar, progress_percent, progress_desc), 
+            inline=False
+        )
+
+        embed.add_field(
+            name="🔮 **COSMIC RECOGNITION**", 
+            value="``````".format(tier_desc), 
             inline=False
         )
 
         embed.set_thumbnail(url=user_target.display_avatar.url)
-        embed.set_footer(text=f"💫 Wealth transcends understanding • ID: {user_target.id}")
-
+        embed.set_footer(text="💎 Crystallized power eternal • Your wealth shapes reality! 💎")
         await ctx.send(embed=embed)
 
     @commands.command(name='spbal')
     @commands.cooldown(1, 3, commands.BucketType.user)
     async def spirit_points_balance(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
-        """Check Spirit Points balance with energy tiers."""
+        """⚡ Witness the raw cosmic energy flowing within! ⚡"""
         user_target = member or ctx.author
         user_data = await self.db.get_user(user_target.id)
-        sp = user_data.spirit_points or 0  # Handle None case
+        sp = user_data.spirit_points or 0
 
-        # Energy tier determination
+        # Epic energy tier determination
         if sp >= 50000:
-            tier, tier_color, tier_emoji = "STORM", 0xFF1493, "⚡"
+            tier, tier_color, tier_emoji = "COSMIC STORM", 0xFF1493, "🌪️"
+            tier_desc = "Your energy could reshape galaxies!"
         elif sp >= 25000:
-            tier, tier_color, tier_emoji = "INFERNO", 0xFF4500, "🔥"
+            tier, tier_color, tier_emoji = "STELLAR INFERNO", 0xFF4500, "🔥"
+            tier_desc = "Stars pale before your burning power!"
         elif sp >= 10000:
-            tier, tier_color, tier_emoji = "RADIANT", 0x8A2BE2, "💫"
+            tier, tier_color, tier_emoji = "VOID RADIANCE", 0x8A2BE2, "💫"
+            tier_desc = "The darkness flees from your light!"
         elif sp >= 2000:
-            tier, tier_color, tier_emoji = "BRIGHT", 0x4169E1, "🌟"
+            tier, tier_color, tier_emoji = "BRIGHT AURORA", 0x4169E1, "🌟"
+            tier_desc = "Your energy illuminates the cosmos!"
         else:
-            tier, tier_color, tier_emoji = "SPARK", 0x20B2AA, "✨"
+            tier, tier_color, tier_emoji = "SPIRIT SPARK", 0x20B2AA, "✨"
+            tier_desc = "The first flames of cosmic power ignite!"
 
         embed = discord.Embed(
-            title=f"⚡ **{user_target.display_name.upper()}'S ENERGY CORE**",
+            title="⚡🌟 **{}'S COSMIC ENERGY NEXUS** 🌟⚡".format(user_target.display_name.upper()),
+            description="``````",
             color=tier_color
         )
 
-        embed.add_field(name="⚡ **Spirit Points**", value=f"`{sp:,} SP`", inline=True)
-        embed.add_field(name="🔋 **Energy Tier**", value=f"{tier_emoji} **{tier}**", inline=True)
-
-        # FIXED: Use flow_percent and create visual flow rate bar
-        next_requirements = [2000, 10000, 25000, 50000]
-        next_tier = next((req for req in next_requirements if sp < req), 50000)
-        flow_percent = min((sp / next_tier) * 100, 100) if sp < 50000 else 100
-
-        # Create flow rate bar
-        bar_length = 10
-        filled_blocks = int((flow_percent / 100) * bar_length)
-        flow_bar = '⚡' * filled_blocks + '░' * (bar_length - filled_blocks)
+        embed.add_field(
+            name="⚡ **RAW COSMIC ENERGY**", 
+            value="``````".format(sp), 
+            inline=True
+        )
 
         embed.add_field(
-            name="🌊 **Flow Rate**", 
-            value=f"`{flow_bar}` {flow_percent:.1f}%\n*{tier} Energy Level*", 
+            name="🔋 **ENERGY CLASSIFICATION**", 
+            value="``````".format(tier_emoji, tier), 
+            inline=True
+        )
+
+        # Epic flow rate tracking
+        next_requirements = [2000, 10000, 25000, 50000]
+        next_tier = next((req for req in next_requirements if sp < req), 50000)
+
+        if sp >= 50000:
+            flow_percent = 100
+            flow_desc = "MAXIMUM ENERGY SATURATION!"
+        else:
+            flow_percent = min((sp / next_tier) * 100, 100)
+            remaining = next_tier - sp
+            flow_desc = "{:,} SP to next energy tier!".format(remaining)
+
+        # Create epic energy flow bar
+        bar_length = 12
+        filled_blocks = int((flow_percent / 100) * bar_length)
+        energy_bar = '⚡' * filled_blocks + '░' * (bar_length - filled_blocks)
+
+        embed.add_field(
+            name="🌊 **ENERGY FLOW INTENSITY**", 
+            value="``````".format(energy_bar, flow_percent, flow_desc), 
+            inline=False
+        )
+
+        embed.add_field(
+            name="🔮 **COSMIC POWER ASSESSMENT**", 
+            value="``````".format(tier_desc), 
             inline=False
         )
 
         embed.set_thumbnail(url=user_target.display_avatar.url)
-        embed.set_footer(text=f"🌊 Energy is the source of creation • {user_target.display_name}")
-
+        embed.set_footer(text="🌊 Energy flows eternal • The cosmos pulses through you! 🌊")
         await ctx.send(embed=embed)
 
     @commands.command(name='exchange')
     @commands.cooldown(1, 10, commands.BucketType.user)
     async def exchange_points(self, ctx: commands.Context, amount: str) -> None:
-        """Convert Spirit Points to Spirit Stones at 1:1 ratio."""
+        """🔄 Transform raw energy into crystallized power! 🔄"""
         user_data = await self.db.get_user(ctx.author.id)
 
         # Handle None values
@@ -232,61 +382,95 @@ class EconomyCog(commands.Cog):
             try:
                 exchange_amount = int(amount.replace(',', ''))
                 if exchange_amount <= 0:
-                    await ctx.send("❌ Amount must be positive.")
+                    embed = discord.Embed(
+                        title="⚠️ **INVALID TRANSMUTATION AMOUNT** ⚠️",
+                        description="``````",
+                        color=0xFF6347
+                    )
+                    await ctx.send(embed=embed)
                     return
             except ValueError:
-                await ctx.send("❌ Invalid amount. Use a number or 'all'.")
+                embed = discord.Embed(
+                    title="🚫 **TRANSMUTATION ERROR** 🚫",
+                    description="``````",
+                    color=0xFF4500
+                )
+                await ctx.send(embed=embed)
                 return
 
         if exchange_amount > user_data.spirit_points:
             embed = discord.Embed(
-                title="🚫 **INSUFFICIENT ENERGY**",
-                description=f"``````",
+                title="🚫 **INSUFFICIENT COSMIC ENERGY** 🚫",
+                description="``````",
                 color=0xFF4500
+            )
+            embed.add_field(
+                name="⚡ **ENERGY ANALYSIS**",
+                value="``````".format(
+                    exchange_amount, user_data.spirit_points, exchange_amount - user_data.spirit_points
+                ),
+                inline=False
+            )
+            embed.add_field(
+                name="🔮 **SOLUTION**",
+                value="``````",
+                inline=False
             )
             await ctx.send(embed=embed)
             return
 
-        # Store old values for display
+        # Store old values for epic display
         old_sp = user_data.spirit_points
         old_ss = user_data.balance
 
-        # Perform exchange
+        # Perform EPIC cosmic transmutation
         user_data.spirit_points = user_data.spirit_points - exchange_amount
         user_data.balance = user_data.balance + exchange_amount
         await self.db.update_user(user_data)
 
-        # Log transaction
+        # Log the cosmic transaction
         await self.db.add_transaction(
             ctx.author.id, 'exchange', exchange_amount, 'spirit_points',
-            f"Exchanged {exchange_amount} SP to SS"
+            "Cosmic transmutation: {} SP → {} SS".format(exchange_amount, exchange_amount)
         )
 
         embed = discord.Embed(
-            title="🔄 **ENERGY TRANSMUTATION COMPLETE**",
+            title="🔄✨ **COSMIC TRANSMUTATION COMPLETED** ✨🔄",
             description="``````",
             color=0x9932CC
         )
 
         embed.add_field(
-            name="⚗️ **Conversion**", 
-            value=f"`{exchange_amount:,} SP` → `{exchange_amount:,} SS`", 
-            inline=False
-        )
-        embed.add_field(
-            name="📊 **New Balances**",
-            value=f"``````",
+            name="⚗️ **TRANSMUTATION FORMULA**", 
+            value="``````".format(exchange_amount, exchange_amount), 
             inline=False
         )
 
-        # Show the change
         embed.add_field(
-            name="💱 **Balance Changes**",
-            value=f"``````",
+            name="📊 **NEW COSMIC BALANCES**",
+            value="``````".format(
+                user_data.spirit_points, user_data.balance, user_data.spirit_points + user_data.balance
+            ),
+            inline=True
+        )
+
+        embed.add_field(
+            name="💱 **TRANSMUTATION ANALYSIS**",
+            value="``````".format(
+                old_sp, user_data.spirit_points,
+                old_ss, user_data.balance,
+                exchange_amount
+            ),
+            inline=True
+        )
+
+        embed.add_field(
+            name="🔮 **COSMIC WISDOM**",
+            value="``````",
             inline=False
         )
 
-        embed.set_footer(text="⚡ Perfect conversion rate • 1 SP = 1 SS")
+        embed.set_footer(text="⚗️ Perfect cosmic conversion • 1 SP = 1 SS • The universe provides! ⚗️")
         await ctx.send(embed=embed)
 
 
