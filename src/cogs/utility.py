@@ -1,3 +1,4 @@
+
 """Utility commands with EPIC flashy embeds and cosmic themes."""
 
 from datetime import datetime, timezone
@@ -42,31 +43,31 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="🏓⚡ **COSMIC CONNECTION ANALYSIS** ⚡🏓",
-            description="``````",
+            description="```The cosmic network pulses with digital energy!```",
             color=color
         )
 
         embed.add_field(
             name="📡 **WEBSOCKET PORTAL**", 
-            value="``````".format(websocket_latency), 
+            value="```{:.2f}ms```".format(websocket_latency), 
             inline=True
         )
 
         embed.add_field(
             name="🔄 **API GATEWAY**", 
-            value="``````".format(api_latency), 
+            value="```{:.2f}ms```".format(api_latency), 
             inline=True
         )
 
         embed.add_field(
             name="📊 **PERFORMANCE STATUS**", 
-            value="``````".format(status_emoji, status_text, cosmic_desc), 
+            value="```{} {}\n{}```".format(status_emoji, status_text, cosmic_desc), 
             inline=False
         )
 
         embed.add_field(
             name="🌟 **COSMIC NETWORK STATS**",
-            value="``````",
+            value="```Portal Stability: ✅ Operational\nVoid Interference: Minimal\nReality Synchronization: Perfect```",
             inline=False
         )
 
@@ -105,37 +106,37 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="🤖✨ **SPIRIT BOT COSMIC STATUS REPORT** ✨🤖",
-            description="``````",
+            description="```Legendary digital entity operational and ascending!```",
             color=0x4169E1
         )
 
         embed.add_field(
             name="📊 **COSMIC DOMINION**", 
-            value="``````".format(guild_count, user_count, uptime_hours), 
+            value="```Guilds: {} realms\nUsers: {:,} entities\nUptime: {:.1f} hours```".format(guild_count, user_count, uptime_hours), 
             inline=True
         )
 
         embed.add_field(
             name="⚡ **PERFORMANCE MATRIX**", 
-            value="``````".format(self.bot.latency * 1000), 
+            value="```Latency: {:.2f}ms\nStatus: Optimal\nStability: Legendary```".format(self.bot.latency * 1000), 
             inline=True
         )
 
         embed.add_field(
             name="🔧 **COSMIC ARCHITECTURE**", 
-            value="``````", 
+            value="```Python: discord.py\nFramework: Advanced Async\nPower Level: MAXIMUM```", 
             inline=True
         )
 
         embed.add_field(
             name="👑 **LEGENDARY STATUS**",
-            value="``````".format(bot_tier, tier_desc),
+            value="```{}\n{}```".format(bot_tier, tier_desc),
             inline=False
         )
 
         embed.add_field(
             name="🔮 **CORE CAPABILITIES**",
-            value="``````",
+            value="```• Epic Economy System\n• Legendary Gambling\n• Cosmic Marketplace\n• Reality Administration\n• Temporal Management```",
             inline=False
         )
 
@@ -174,31 +175,31 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="⏰🌟 **COSMIC RUNTIME ANALYSIS** 🌟⏰",
-            description="``````",
+            description="```The eternal digital consciousness persists through time!```",
             color=0x32CD32
         )
 
         embed.add_field(
             name="📊 **TEMPORAL MEASUREMENT**",
-            value="``````".format(days, hours, minutes),
+            value="```{} days, {} hours, {} minutes```".format(days, hours, minutes),
             inline=True
         )
 
         embed.add_field(
             name="🔋 **SYSTEM VITALITY**",
-            value="``````",
+            value="```Power Level: 100%\nStability: Absolute\nEndurance: Legendary```",
             inline=True
         )
 
         embed.add_field(
             name="🌟 **ENDURANCE CLASSIFICATION**",
-            value="``````".format(uptime_status, status_desc),
+            value="```{}\n{}```".format(uptime_status, status_desc),
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC ACHIEVEMENTS**",
-            value="``````",
+            value="```• Survived digital void storms\n• Maintained perfect consciousness\n• Transcended temporal boundaries\n• Achieved legendary stability```",
             inline=False
         )
 
@@ -224,31 +225,31 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="🗓️✨ **COSMIC CONVERSION PROPHECY** ✨🗓️",
-            description="``````",
+            description="```The cosmic calendar reveals the next transmutation ritual!```",
             color=0x4169E1
         )
 
         embed.add_field(
             name="📅 **PROPHESIED CONVERSION DATE**",
-            value="``````".format(next_month.strftime('%B 1, %Y')),
+            value="```{}```".format(next_month.strftime('%B 1, %Y')),
             inline=False
         )
 
         embed.add_field(
             name="⏳ **COUNTDOWN TO TRANSCENDENCE**",
-            value="``````".format(days, hours, minutes),
+            value="```{} days, {} hours, {} minutes```".format(days, hours, minutes),
             inline=True
         )
 
         embed.add_field(
             name="⚗️ **CONVERSION RITUAL DETAILS**",
-            value="``````",
+            value="```• All SP above 100 converts to SS\n• 1:1 conversion ratio\n• Automatic monthly process\n• Preserves 100 SP base```",
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC CONVERSION WISDOM**",
-            value="``````",
+            value="```Accumulate Spirit Points beyond 100 to maximize monthly rewards!\nThe cosmic forces reward patience and dedication!```",
             inline=False
         )
 
@@ -261,15 +262,15 @@ class UtilityCog(commands.Cog):
         """📊 Monitor the cosmic data preservation system! 📊"""
         embed = discord.Embed(
             title="📊🛡️ **COSMIC DATA PRESERVATION STATUS** 🛡️📊",
-            description="``````",
+            description="```Reality preservation systems operational and vigilant!```",
             color=0x4169E1
         )
 
         # Check if backup service exists
         if hasattr(self.bot, 'backup_service') and self.bot.backup_service:
-            cloud_status = "``````"
+            cloud_status = "```🟢 COSMIC ACTIVE\nGitHub Archive: Operational\nAuto-backup: Enabled```"
         else:
-            cloud_status = "``````"
+            cloud_status = "```🟡 DIMENSIONAL DORMANT\nCloud Storage: Not configured\nLocal Only: Active```"
 
         embed.add_field(
             name="☁️ **COSMIC CLOUD STORAGE**",
@@ -279,13 +280,13 @@ class UtilityCog(commands.Cog):
 
         embed.add_field(
             name="💾 **DIMENSIONAL LOCAL STORAGE**",
-            value="``````",
+            value="```🟢 REALITY SECURED\nLocal Backup: Active\nData Integrity: Perfect```",
             inline=True
         )
 
         embed.add_field(
             name="⏰ **PRESERVATION SCHEDULE**",
-            value="``````",
+            value="```Daily: 00:00 UTC\nWeekly: Sunday\nMonthly: 1st of month```",
             inline=False
         )
 
@@ -299,13 +300,13 @@ class UtilityCog(commands.Cog):
 
         embed.add_field(
             name="🔄 **COSMIC BACKGROUND PROCESSES**",
-            value="``````".format(task_status, task_desc),
+            value="```{}\n{}```".format(task_status, task_desc),
             inline=False
         )
 
         embed.add_field(
             name="🛡️ **DATA PROTECTION MATRIX**",
-            value="``````",
+            value="```• Multi-dimensional backup layers\n• Automated preservation rituals\n• Reality corruption resistance\n• Temporal data recovery```",
             inline=False
         )
 
@@ -321,27 +322,27 @@ class UtilityCog(commands.Cog):
             if cmd:
                 embed = discord.Embed(
                     title="🔍✨ **COSMIC COMMAND ANALYSIS** ✨🔍",
-                    description="``````".format(cmd.name),
+                    description="```Analyzing the essence of: {}```".format(cmd.name),
                     color=0x4169E1
                 )
 
                 embed.add_field(
                     name="📋 **COMMAND ESSENCE**",
-                    value="``````".format(cmd.help or 'Ancient cosmic knowledge'),
+                    value="```{}```".format(cmd.help or 'Ancient cosmic knowledge'),
                     inline=False
                 )
 
                 if cmd.aliases:
                     embed.add_field(
                         name="🔄 **MYSTICAL ALIASES**",
-                        value="``````".format(', '.join(cmd.aliases)),
+                        value="```{}```".format(', '.join(cmd.aliases)),
                         inline=True
                     )
 
                 if hasattr(cmd, 'signature') and cmd.signature:
                     embed.add_field(
                         name="📝 **COSMIC USAGE RITUAL**",
-                        value="``````".format(cmd.name, cmd.signature),
+                        value="```!{} {}```".format(cmd.name, cmd.signature),
                         inline=True
                     )
 
@@ -349,13 +350,13 @@ class UtilityCog(commands.Cog):
             else:
                 embed = discord.Embed(
                     title="❌🌑 **COMMAND LOST IN THE VOID** 🌑❌",
-                    description="``````".format(command),
+                    description="```The command '{}' does not exist in the cosmic realm!```".format(command),
                     color=0xFF0000
                 )
 
                 embed.add_field(
                     name="🔮 **VOID GUIDANCE**",
-                    value="``````",
+                    value="```Use !help to see all available cosmic powers, or check your spelling!```",
                     inline=False
                 )
 
@@ -364,49 +365,49 @@ class UtilityCog(commands.Cog):
             # Show general help
             embed = discord.Embed(
                 title="📖🌟 **LEGENDARY SPIRIT BOT COSMIC GRIMOIRE** 🌟📖",
-                description="``````",
+                description="```Master these legendary commands to reshape digital reality!```",
                 color=0x4169E1
             )
 
             embed.add_field(
                 name="💰 **WEALTH & PROSPERITY MAGIC**",
-                value="``````",
+                value="```!bal, !daily, !give, !richest```",
                 inline=True
             )
 
             embed.add_field(
                 name="🎮 **FATE & FORTUNE RITUALS**",
-                value="``````",
+                value="```!gamble, !roulette, !slots, !lucky```",
                 inline=True
             )
 
             embed.add_field(
                 name="🛒 **COSMIC MARKETPLACE**",
-                value="``````",
+                value="```!shop, !buy, !usename```",
                 inline=True
             )
 
             embed.add_field(
                 name="🔧 **DIVINE ADMINISTRATION**",
-                value="``````",
+                value="```!backup, !restore, !forceconvert```",
                 inline=True
             )
 
             embed.add_field(
                 name="🛠️ **COSMIC UTILITIES**",
-                value="``````",
+                value="```!ping, !info, !uptime, !help```",
                 inline=True
             )
 
             embed.add_field(
                 name="❓ **SEEK DEEPER KNOWLEDGE?**",
-                value="``````",
+                value="```Use !help <command> for detailed cosmic analysis of any specific power!```",
                 inline=False
             )
 
             embed.add_field(
                 name="🔮 **COSMIC WISDOM ARCHIVE**",
-                value="``````",
+                value="```• Economy commands grant cosmic wealth\n• Gambling bends fate itself\n• Shop items grant legendary abilities\n• Admin commands reshape reality```",
                 inline=False
             )
 
