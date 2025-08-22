@@ -90,18 +90,18 @@ class GamblingCog(commands.Cog):
         if won:
             embed = discord.Embed(
                 title="🌟🔥 **COSMIC VICTORY ACHIEVED!** 🔥🌟",
-                description="``````",
+                description="```The cosmic forces smile upon you!```",
                 color=0x00D4AA
             )
 
             embed.add_field(
                 name="🏆 **VICTORY SPOILS**", 
-                value="``````".format(bet), 
+                value="`+{:,} SP`".format(bet), 
                 inline=True
             )
             embed.add_field(
                 name="💎 **NEW COSMIC BALANCE**", 
-                value="``````".format(user_data.spirit_points), 
+                value="`{:,} SP`".format(user_data.spirit_points), 
                 inline=True
             )
 
@@ -110,37 +110,37 @@ class GamblingCog(commands.Cog):
             if win_streak > 1:
                 embed.add_field(
                     name="🔥 **LEGENDARY STREAK**", 
-                    value="``````".format(win_streak), 
+                    value="`{} wins in a row!`".format(win_streak), 
                     inline=True
                 )
 
         else:
             embed = discord.Embed(
                 title="🌌💀 **THE VOID CLAIMS ITS TRIBUTE** 💀🌌",
-                description="``````",
+                description="```The darkness consumes your offering...```",
                 color=0xE74C3C
             )
 
             embed.add_field(
                 name="💸 **VOID TRIBUTE**", 
-                value="``````".format(bet), 
+                value="`-{:,} SP`".format(bet), 
                 inline=True
             )
             embed.add_field(
                 name="💔 **REMAINING ESSENCE**", 
-                value="``````".format(user_data.spirit_points), 
+                value="`{:,} SP`".format(user_data.spirit_points), 
                 inline=True
             )
             embed.add_field(
                 name="🔄 **REDEMPTION PATH**", 
-                value="``````", 
+                value="`Try again, fortune awaits!`", 
                 inline=True
             )
 
         # 🎯 EPIC PREDICTION DISPLAY
         embed.add_field(
             name="🎯 **COSMIC PREDICTION ANALYSIS**",
-            value="``````".format(
+            value="```Prediction: {} | Result: {} | Wager: {:,} SP | Outcome: {}```".format(
                 guess.title(), result.title(), bet, 'VICTORY!' if won else 'DEFEAT!'
             ),
             inline=False
@@ -159,7 +159,7 @@ class GamblingCog(commands.Cog):
 
         embed.add_field(
             name="📊 **MONTHLY COSMIC RECORD**",
-            value="``````".format(
+            value="```Games: {} | Wins: {:,} SP | Losses: {:,} SP | Net: {:,} SP```".format(
                 total_games, total_wins_sp, total_losses_sp, net_result
             ),
             inline=False
@@ -169,10 +169,10 @@ class GamblingCog(commands.Cog):
         balance_change = user_data.spirit_points - old_balance
         embed.add_field(
             name="💱 **COSMIC ENERGY TRANSFORMATION**",
-            value="``````".format(
+            value="```{}{:,} SP → {}{:,} SP ({}{}SP change)```".format(
                 '+ ' if won else '- ', old_balance,
                 '+ ' if won else '- ', user_data.spirit_points,
-                '+ ' if won else '- ', balance_change
+                '+' if won else '-', abs(balance_change)
             ),
             inline=False
         )
@@ -218,7 +218,7 @@ class GamblingCog(commands.Cog):
 
         embed = discord.Embed(
             title="🎰✨ **{}'S COSMIC GAMBLING SAGA** ✨🎰".format(target.display_name.upper()),
-            description="``````".format(current_month),
+            description="```Monthly Report: {}```".format(current_month),
             color=0x9B59B6
         )
 
@@ -239,33 +239,33 @@ class GamblingCog(commands.Cog):
         # 📊 EPIC STATISTICS DISPLAY
         embed.add_field(
             name="🎮 **COSMIC BATTLES**", 
-            value="``````".format(total_games), 
+            value="`{} games`".format(total_games), 
             inline=True
         )
         embed.add_field(
             name="🏆 **VICTORY RATE**", 
-            value="``````".format(win_rate), 
+            value="`{:.1f}%`".format(win_rate), 
             inline=True
         )
         embed.add_field(
             name="💰 **AVERAGE WAGER**", 
-            value="``````".format(avg_bet), 
+            value="`{:,.0f} SP`".format(avg_bet), 
             inline=True
         )
 
         embed.add_field(
             name="📈 **TOTAL VICTORIES**", 
-            value="``````".format(total_wins), 
+            value="`{:,} SP`".format(total_wins), 
             inline=True
         )
         embed.add_field(
             name="📉 **VOID TRIBUTES**", 
-            value="``````".format(total_losses), 
+            value="`{:,} SP`".format(total_losses), 
             inline=True
         )
         embed.add_field(
             name="⚖️ **COSMIC BALANCE**", 
-            value="``````".format(
+            value="`{} {:,} SP {}` **{}**".format(
                 '💰' if net_result >= 0 else '💸', net_result,
                 '🌟' if net_result >= 0 else '🌑', 'PROFIT' if net_result >= 0 else 'DEFICIT'
             ), 
@@ -297,7 +297,7 @@ class GamblingCog(commands.Cog):
 
         embed.add_field(
             name="{} **DESTINY ANALYSIS**".format(risk_color),
-            value="``````".format(risk_level, risk_desc),
+            value="```{}\n{}```".format(risk_level, risk_desc),
             inline=False
         )
 
