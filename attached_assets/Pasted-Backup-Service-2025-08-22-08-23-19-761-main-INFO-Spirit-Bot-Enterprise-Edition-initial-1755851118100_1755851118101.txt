@@ -1,0 +1,27 @@
+Backup Service
+2025-08-22 08:23:19,761 - __main__ - INFO - 🚀 Spirit Bot Enterprise Edition initialization complete!
+2025-08-22 08:23:19,796 - src.services.health_service - WARNING - 🔄 Attempting recovery for: discord
+2025-08-22 08:23:19,796 - src.services.health_service - ERROR - Discord connection issue detected - may need manual intervention
+2025-08-22 08:23:19,937 - werkzeug - INFO - 172.31.80.98 - - [22/Aug/2025 08:23:19] "GET / HTTP/1.1" 200 -
+2025-08-22 08:23:20,521 - discord.gateway - INFO - Shard ID None has connected to Gateway (Session ID: acf1ed9f29416b22c2f1698fd6bc8980).
+2025-08-22 08:23:22,543 - __main__ - INFO - 🤖 Sect Leader is ready!
+2025-08-22 08:23:22,543 - __main__ - INFO - 🏰 Connected to 2 guilds
+2025-08-22 08:23:22,543 - __main__ - INFO - 👥 Serving 91 users
+2025-08-22 08:23:22,543 - src.tasks.background_tasks - INFO - ✅ All background tasks started
+2025-08-22 08:23:22,543 - __main__ - INFO - 🔄 Background tasks started
+2025-08-22 08:23:22,544 - src.events.listeners - INFO - ✅ Sect Leader is ready!
+2025-08-22 08:23:22,544 - src.events.listeners - INFO - 🏰 Connected to 2 guilds
+2025-08-22 08:23:22,544 - src.events.listeners - INFO - 👥 Serving 91 users
+2025-08-22 08:23:22,544 - src.events.listeners - INFO - 🔄 Background tasks started
+2025-08-22 08:23:43,577 - src.utils.error_handling - ERROR - Unhandled command error in daily: can't subtract offset-naive and offset-aware datetimes
+NoneType: None
+2025-08-22 08:23:49,631 - src.utils.error_handling - ERROR - Unhandled command error in top: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:23:58,368 - src.utils.error_handling - ERROR - Unhandled command error in unlucky: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:24:05,138 - src.utils.error_handling - ERROR - Unhandled command error in lucky: unsupported operand type(s) for +=: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:24:14,276 - src.utils.error_handling - ERROR - Unhandled command error in coinflip: unsupported operand type(s) for -: 'int' and 'Row'
+NoneType: None
+2025-08-22 08:24:20,206 - src.events.listeners - INFO - ✅ Command 'ssbal' used by xiao_s428 in [Xiao]™'s serve
+2025-08-22 08:24:30,378 - src.events.listeners - INFO - ✅ Command 'spbal' used by xiao_s428 in [Xiao]™'s serve
