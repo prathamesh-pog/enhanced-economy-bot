@@ -1,3 +1,4 @@
+
 """Economy commands with EPIC flashy embeds and cosmic themes."""
 
 from datetime import datetime, timedelta, timezone
@@ -44,19 +45,19 @@ class EconomyCog(commands.Cog):
 
                 embed = discord.Embed(
                     title="⏰🌌 **COSMIC ENERGY RECHARGING** 🌌⏰",
-                    description="``````",
+                    description="```Your cosmic energy is still restoring...```",
                     color=0xFF6B47
                 )
 
                 embed.add_field(
                     name="⏳ **ENERGY RESTORATION TIME**",
-                    value="``````".format(hours, minutes),
+                    value="```{} hours and {} minutes remaining```".format(hours, minutes),
                     inline=False
                 )
 
                 embed.add_field(
                     name="🔮 **COSMIC WISDOM**",
-                    value="``````",
+                    value="```Patience, young cultivator. The universe rewards those who wait.```",
                     inline=False
                 )
 
@@ -105,25 +106,25 @@ class EconomyCog(commands.Cog):
         if show_full_bar:
             embed = discord.Embed(
                 title="🌟🔥 **LEGENDARY STREAK ACHIEVED!** 🔥🌟",
-                description="``````",
+                description="```The cosmos rewards your unwavering dedication!```",
                 color=0xFF1493
             )
         else:
             embed = discord.Embed(
                 title="⚡🌟 **COSMIC ENERGY HARVESTED** 🌟⚡",
-                description="``````",
+                description="```The universe flows its power into you!```",
                 color=0x4169E1
             )
 
         embed.add_field(
             name="💎 **ENERGY RECEIVED**", 
-            value="``````".format(total_reward), 
+            value="```{:,} SP```".format(total_reward), 
             inline=True
         )
 
         embed.add_field(
             name="🔋 **CURRENT POWER LEVEL**", 
-            value="``````".format(user.spirit_points), 
+            value="```{:,} SP```".format(user.spirit_points), 
             inline=True
         )
 
@@ -134,7 +135,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🔥 **COSMIC STREAK PROGRESSION**", 
-            value="``````".format(
+            value="```{} • Day {} • {} days to legendary!```".format(
                 streak_bar, display_streak, remaining_streak
             ), 
             inline=False  # Make it stand out more
@@ -143,20 +144,20 @@ class EconomyCog(commands.Cog):
         if role_bonus:
             embed.add_field(
                 name="👑 **COSMIC HIERARCHY BONUS**", 
-                value="``````".format(role_bonus), 
+                value="```+{:,} SP```".format(role_bonus), 
                 inline=True
             )
 
         if show_full_bar:
             embed.add_field(
                 name="🌟 **STREAK LEGEND BONUS**", 
-                value="``````".format(total_reward//2, total_reward), 
+                value="```Base {:,} SP → DOUBLED to {:,} SP!```".format(total_reward//2, total_reward), 
                 inline=False
             )
 
         embed.add_field(
             name="🔮 **TOMORROW'S PROPHECY**", 
-            value="``````", 
+            value="```Return in 24 hours for more cosmic energy!```", 
             inline=False
         )
 
@@ -171,7 +172,7 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="💎✨ **{}'S COSMIC TREASURY** ✨💎".format(target.display_name.upper()),
-            description="``````",
+            description="```The universe acknowledges your accumulated power!```",
             color=0xFFD700
         )
 
@@ -180,19 +181,19 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="💎 **SPIRIT STONES**", 
-            value="``````".format(user.balance or 0), 
+            value="```{:,} SS```".format(user.balance or 0), 
             inline=True
         )
 
         embed.add_field(
             name="⚡ **SPIRIT POINTS**", 
-            value="``````".format(user.spirit_points or 0), 
+            value="```{:,} SP```".format(user.spirit_points or 0), 
             inline=True
         )
 
         embed.add_field(
             name="🌟 **TOTAL COSMIC WEALTH**", 
-            value="``````".format(total_wealth), 
+            value="```{:,} Combined Power```".format(total_wealth), 
             inline=True
         )
 
@@ -215,7 +216,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🎯 **COSMIC STATUS**", 
-            value="``````".format(wealth_status, wealth_desc), 
+            value="```{}\n{}```".format(wealth_status, wealth_desc), 
             inline=False
         )
 
@@ -250,19 +251,19 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="💎🌟 **{}'S CRYSTALLIZED POWER VAULT** 🌟💎".format(user_target.display_name.upper()),
-            description="``````",
+            description="```Your crystallized wealth speaks of cosmic mastery!```",
             color=tier_color
         )
 
         embed.add_field(
             name="💎 **CRYSTALLIZED WEALTH**", 
-            value="``````".format(balance), 
+            value="```{:,} SS```".format(balance), 
             inline=True
         )
 
         embed.add_field(
             name="🏅 **COSMIC HIERARCHY**", 
-            value="``````".format(tier_emoji, tier), 
+            value="```{} {}```".format(tier_emoji, tier), 
             inline=True
         )
 
@@ -285,13 +286,13 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="📊 **ASCENSION PROGRESS**", 
-            value="``````".format(progress_bar, progress_percent, progress_desc), 
+            value="```{} {:.1f}%\n{}```".format(progress_bar, progress_percent, progress_desc), 
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC RECOGNITION**", 
-            value="``````".format(tier_desc), 
+            value="```{}```".format(tier_desc), 
             inline=False
         )
 
@@ -326,19 +327,19 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="⚡🌟 **{}'S COSMIC ENERGY NEXUS** 🌟⚡".format(user_target.display_name.upper()),
-            description="``````",
+            description="```Raw cosmic energy pulses through your being!```",
             color=tier_color
         )
 
         embed.add_field(
             name="⚡ **RAW COSMIC ENERGY**", 
-            value="``````".format(sp), 
+            value="```{:,} SP```".format(sp), 
             inline=True
         )
 
         embed.add_field(
             name="🔋 **ENERGY CLASSIFICATION**", 
-            value="``````".format(tier_emoji, tier), 
+            value="```{} {}```".format(tier_emoji, tier), 
             inline=True
         )
 
@@ -361,13 +362,13 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🌊 **ENERGY FLOW INTENSITY**", 
-            value="``````".format(energy_bar, flow_percent, flow_desc), 
+            value="```{} {:.1f}%\n{}```".format(energy_bar, flow_percent, flow_desc), 
             inline=False
         )
 
         embed.add_field(
             name="🔮 **COSMIC POWER ASSESSMENT**", 
-            value="``````".format(tier_desc), 
+            value="```{}```".format(tier_desc), 
             inline=False
         )
 
@@ -395,7 +396,7 @@ class EconomyCog(commands.Cog):
                 if exchange_amount <= 0:
                     embed = discord.Embed(
                         title="⚠️ **INVALID TRANSMUTATION AMOUNT** ⚠️",
-                        description="``````",
+                        description="```Amount must be greater than zero!```",
                         color=0xFF6347
                     )
                     await ctx.send(embed=embed)
@@ -403,7 +404,7 @@ class EconomyCog(commands.Cog):
             except ValueError:
                 embed = discord.Embed(
                     title="🚫 **TRANSMUTATION ERROR** 🚫",
-                    description="``````",
+                    description="```Invalid amount format! Use numbers only.```",
                     color=0xFF4500
                 )
                 await ctx.send(embed=embed)
@@ -412,19 +413,19 @@ class EconomyCog(commands.Cog):
         if exchange_amount > user_data.spirit_points:
             embed = discord.Embed(
                 title="🚫 **INSUFFICIENT COSMIC ENERGY** 🚫",
-                description="``````",
+                description="```You don't have enough Spirit Points for this transmutation!```",
                 color=0xFF4500
             )
             embed.add_field(
                 name="⚡ **ENERGY ANALYSIS**",
-                value="``````".format(
+                value="```Requested: {:,} SP\nAvailable: {:,} SP\nShort by: {:,} SP```".format(
                     exchange_amount, user_data.spirit_points, exchange_amount - user_data.spirit_points
                 ),
                 inline=False
             )
             embed.add_field(
                 name="🔮 **SOLUTION**",
-                value="``````",
+                value="```Gather more cosmic energy through daily rewards and gambling victories!```",
                 inline=False
             )
             await ctx.send(embed=embed)
@@ -447,19 +448,19 @@ class EconomyCog(commands.Cog):
 
         embed = discord.Embed(
             title="🔄✨ **COSMIC TRANSMUTATION COMPLETED** ✨🔄",
-            description="``````",
+            description="```The cosmic alchemical process transforms energy into crystal!```",
             color=0x9932CC
         )
 
         embed.add_field(
             name="⚗️ **TRANSMUTATION FORMULA**", 
-            value="``````".format(exchange_amount, exchange_amount), 
+            value="```{:,} SP ⟶ {:,} SS```".format(exchange_amount, exchange_amount), 
             inline=False
         )
 
         embed.add_field(
             name="📊 **NEW COSMIC BALANCES**",
-            value="``````".format(
+            value="```Spirit Points: {:,} SP\nSpirit Stones: {:,} SS\nTotal Wealth: {:,}```".format(
                 user_data.spirit_points, user_data.balance, user_data.spirit_points + user_data.balance
             ),
             inline=True
@@ -467,9 +468,9 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="💱 **TRANSMUTATION ANALYSIS**",
-            value="``````".format(
-                old_sp, user_data.spirit_points,
-                old_ss, user_data.balance,
+            value="```OLD: {:,} SP | {:,} SS\nNEW: {:,} SP | {:,} SS\nConverted: {:,}```".format(
+                old_sp, old_ss,
+                user_data.spirit_points, user_data.balance,
                 exchange_amount
             ),
             inline=True
@@ -477,7 +478,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🔮 **COSMIC WISDOM**",
-            value="``````",
+            value="```Perfect balance achieved! Your wealth transcends form!```",
             inline=False
         )
 
