@@ -32,6 +32,10 @@ class BackupService:
     async def graceful_shutdown(self):
         pass
 
+    async def create_database_backup(self):
+        """Dummy method to prevent background task errors."""
+        return None
+
     async def get_backup_status(self):
         return {
             'scheduler_running': False,

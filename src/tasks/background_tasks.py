@@ -39,15 +39,23 @@ class BackgroundTasks:
         """Automatic backup every 3 hours."""
         try:
             if hasattr(self.bot, 'backup_service') and self.bot.backup_service:
-                backup_file = await self.bot.backup_service.create_database_backup()
-                if backup_file and hasattr(self.bot, 'github_backup') and self.bot.github_backup:
-                    success, result = self.bot.github_backup.upload_backup_to_github(backup_file)
-                    if success:
-                        logger.info("✅ Automated backup completed successfully")
+                if hasattr(self.bot.backup_service, 'create_database_backup'):
+                    backup_file = await self.bot.backup_service.create_database_backup()
+                    if backup_file:
+                        if hasattr(self.bot.backup_service, 'upload_to_github'):
+                            success, result = await self.bot.backup_service.upload_to_github(backup_file)
+                            if success:
+                                logger.info("✅ Automated backup completed successfully")
+                            else:
+                                logger.warning(f"⚠️ Automated backup upload failed: {result}")
+                        else:
+                            logger.info("✅ Local backup created (GitHub not configured)")
                     else:
-                        logger.warning(f"⚠️ Automated backup upload failed: {result}")
+                        logger.warning("⚠️ Backup creation returned None")
                 else:
-                    logger.warning("⚠️ Backup services not available")
+                    logger.debug("ℹ️ Using dummy backup service - no actual backup performed")
+            else:
+                logger.warning("⚠️ No backup service available")
         except Exception as e:
             logger.error(f"❌ Automated backup failed: {e}")
 

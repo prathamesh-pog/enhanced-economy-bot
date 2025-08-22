@@ -20,7 +20,15 @@ class GamblingCog(commands.Cog):
     @commands.guild_only()
     async def coinflip(self, ctx: commands.Context, guess: str, amount: str) -> None:
         """🎰 EPIC coinflip with explosive visual effects! 🎰"""
-        user_data = await self.db.get_user(ctx.author.id)
+        # Check user balance
+        user_data = await self.bot.db.get_user(ctx.author.id)
+        if user_data is None:
+            await self.bot.db.create_user(ctx.author.id, ctx.guild.id)
+            user_data = await self.bot.db.get_user(ctx.author.id)
+
+        # Extract balance value if it's a Row object
+        balance = user_data.balance if hasattr(user_data, 'balance') else user_data[1]
+
         guess = guess.lower()
 
         if guess not in ["heads", "tails"]:
@@ -36,7 +44,7 @@ class GamblingCog(commands.Cog):
 
         # Validate amount
         if amount.lower() == "all":
-            bet = min(user_data.spirit_points or 0, 20000)
+            bet = min(balance or 0, 20000)
         else:
             try:
                 bet = int(amount.replace(',', ''))
@@ -50,20 +58,20 @@ class GamblingCog(commands.Cog):
                 await ctx.send(embed=embed, delete_after=10)
                 return
 
-        if bet <= 0 or bet > (user_data.spirit_points or 0):
+        if bet <= 0 or bet > balance:
             embed = discord.Embed(
                 title="🚫 **INSUFFICIENT COSMIC ENERGY** 🚫",
                 description="``````",
                 color=0xFF4500
             )
             embed.add_field(name="⚡ **Required**", value="`{:,} SP`".format(bet), inline=True)
-            embed.add_field(name="💫 **Available**", value="`{:,} SP`".format(user_data.spirit_points or 0), inline=True)
+            embed.add_field(name="💫 **Available**", value="`{:,} SP`".format(balance), inline=True)
             embed.add_field(name="🎯 **Solution**", value="Gather more spirit energy first!", inline=False)
             await ctx.send(embed=embed, delete_after=15)
             return
 
         # Store original balance
-        old_balance = user_data.spirit_points or 0
+        old_balance = balance
 
         # 🎰 THE EPIC COIN FLIP! 🎰
         result = random.choice(["heads", "tails"])
@@ -71,24 +79,18 @@ class GamblingCog(commands.Cog):
 
         # Update user balance
         if won:
-            # Ensure we're working with integer values
-            current_points = int(user_data.spirit_points) if user_data.spirit_points else 0
-            bet = int(bet)
-            user_data.spirit_points = current_points + bet
+            new_balance = balance + bet
+            await self.db.update_balance(ctx.author.id, new_balance)
             await self.db.update_gambling_stats(ctx.author.id, wins=bet, losses=0)
         else:
-            # Ensure we're working with integer values
-            current_points = int(user_data.spirit_points) if user_data.spirit_points else 0
-            bet = int(bet)
-            user_data.spirit_points = current_points - bet
+            new_balance = balance - bet
+            await self.db.update_balance(ctx.author.id, new_balance)
             await self.db.update_gambling_stats(ctx.author.id, wins=0, losses=bet)
-
-        await self.db.update_user(user_data)
 
         # Log transaction
         await self.db.add_transaction(
             ctx.author.id, 'gambling_win' if won else 'gambling_loss',
-            bet if won else -bet, 'spirit_points',
+            bet if won else -bet, 'balance',
             "Coinflip {}: {}".format('win' if won else 'loss', result)
         )
 
@@ -107,7 +109,7 @@ class GamblingCog(commands.Cog):
             )
             embed.add_field(
                 name="💎 **NEW COSMIC BALANCE**",
-                value="`{:,} SP`".format(user_data.spirit_points),
+                value="`{:,} SP`".format(new_balance),
                 inline=True
             )
 
@@ -134,7 +136,7 @@ class GamblingCog(commands.Cog):
             )
             embed.add_field(
                 name="💔 **REMAINING ESSENCE**",
-                value="`{:,} SP`".format(user_data.spirit_points),
+                value="`{:,} SP`".format(new_balance),
                 inline=True
             )
             embed.add_field(
@@ -172,12 +174,12 @@ class GamblingCog(commands.Cog):
         )
 
         # 💱 EPIC BALANCE CHANGE DISPLAY
-        balance_change = user_data.spirit_points - old_balance
+        balance_change = new_balance - old_balance
         embed.add_field(
             name="💱 **COSMIC ENERGY TRANSFORMATION**",
             value="```{}{:,} SP → {}{:,} SP ({}{}SP change)```".format(
-                '+ ' if won else '- ', old_balance,
-                '+ ' if won else '- ', user_data.spirit_points,
+                '+ ' if won else '', old_balance,
+                '+ ' if won else '', new_balance,
                 '+' if won else '-', abs(balance_change)
             ),
             inline=False
