@@ -26,8 +26,8 @@ class GamblingCog(commands.Cog):
             await self.bot.db.create_user(ctx.author.id, ctx.guild.id)
             user_data = await self.bot.db.get_user(ctx.author.id)
 
-        # Get balance - user_data is a User object, not a Row
-        balance = user_data.balance
+        # Get Spirit Points for gambling - user_data is a User object, not a Row
+        balance = user_data.spirit_points
 
         guess = guess.lower()
 
@@ -80,17 +80,19 @@ class GamblingCog(commands.Cog):
         # Update user balance
         if won:
             new_balance = balance + bet
-            await self.db.update_balance(ctx.author.id, new_balance)
+            user_data.spirit_points = new_balance
+            await self.db.update_user(user_data)
             await self.db.update_gambling_stats(ctx.author.id, wins=bet, losses=0)
         else:
             new_balance = balance - bet
-            await self.db.update_balance(ctx.author.id, new_balance)
+            user_data.spirit_points = new_balance
+            await self.db.update_user(user_data)
             await self.db.update_gambling_stats(ctx.author.id, wins=0, losses=bet)
 
         # Log transaction
         await self.db.add_transaction(
             ctx.author.id, 'gambling_win' if won else 'gambling_loss',
-            bet if won else -bet, 'balance',
+            bet if won else -bet, 'spirit_points',
             "Coinflip {}: {}".format('win' if won else 'loss', result)
         )
 
