@@ -62,6 +62,7 @@ class ShopCog(commands.Cog):
         item_data = self.shop_items[item_key]
 
         if user_data.balance < item_data["price"]:
+            # FIXED: Use the shortage variable
             shortage = item_data["price"] - user_data.balance
             embed = discord.Embed(
                 title="💸 **INSUFFICIENT FUNDS**",
@@ -72,7 +73,7 @@ class ShopCog(commands.Cog):
             return
 
         # Process purchase
-        success = await self._handle_item_purchase(ctx, item_key, user_data, item_data)
+        success, message = await self._handle_item_purchase(ctx, item_key, user_data, item_data)
 
         if success:
             # Deduct cost
@@ -87,7 +88,7 @@ class ShopCog(commands.Cog):
 
             embed = discord.Embed(
                 title="✅ **PURCHASE COMPLETE**",
-                description="``````",
+                description=f"``````",
                 color=0x00FF00
             )
 
@@ -98,79 +99,47 @@ class ShopCog(commands.Cog):
 
             embed.set_footer(text="🌟 Use your new power wisely")
             await ctx.send(embed=embed)
-
-    async def _handle_item_purchase(self, ctx, item_key: str, user_data, item_data) -> bool:
-        """Handle specific item purchase logic."""
-        try:
-            if item_key == "nickname_lock":
-                # Add nickname protection logic here
-                return True
-
-            elif item_key == "temp_admin":
-                # Add temporary admin role logic here
-                return True
-
-            elif item_key == "hmw_role":
-                # Add HMW role logic here
-                return True
-
-            elif item_key == "name_change_card":
-                # Add name change card logic here
-                return True
-
-        except Exception as e:
-            await ctx.send(f"❌ Error processing purchase: {str(e)}", delete_after=10)
-            return False
-
-        return True
-
-    @commands.command(name='usename')
-    @commands.cooldown(1, 300, commands.BucketType.user)  # 5 min cooldown
-    async def use_name_change(self, ctx: commands.Context, member: discord.Member, *, nickname: str) -> None:
-        """Use name change card on another member."""
-        # Validate nickname
-        if len(nickname) > 32:
-            await ctx.send("❌ Nickname too long (max 32 characters).", delete_after=10)
-            return
-
-        if not nickname.replace(' ', '').isalnum():
-            await ctx.send("❌ Nickname contains invalid characters.", delete_after=10)
-            return
-
-        try:
-            # Store original nickname for restoration
-            original_nick = member.nick if member.nick else member.name
-
-            # Change nickname
-            await member.edit(nick=nickname, reason=f"Name change card used by {ctx.author}")
-
+        else:
             embed = discord.Embed(
-                title="🃏 **NAME CHANGE CARD ACTIVATED**",
-                description="``````",
-                color=0xFF1493
-            )
-
-            embed.add_field(name="🎯 **Target**", value=member.mention, inline=True)
-            embed.add_field(name="🔄 **New Name**", value=f"`{nickname}`", inline=True)
-            embed.add_field(name="⏰ **Duration**", value="24 hours", inline=True)
-
-            embed.set_footer(text="🃏 Name will revert automatically after 24 hours")
-            await ctx.send(embed=embed)
-
-        except discord.Forbidden:
-            embed = discord.Embed(
-                title="🚫 **PERMISSION DENIED**",
-                description="``````",
+                title="❌ **PURCHASE FAILED**",
+                description=f"``````",
                 color=0xFF0000
             )
             await ctx.send(embed=embed)
 
+    async def _handle_item_purchase(self, ctx, item_key: str, user_data, item_data) -> tuple[bool, str]:
+        """Handle specific item purchase logic."""
+        try:
+            if item_key == "nickname_lock":
+                success = await self.bot.db.add_nickname_lock(ctx.author.id)
+                return success, "Nickname lock activated - your name is now protected" if success else "Failed to activate nickname lock"
+
+            elif item_key == "temp_admin":
+                return await self._handle_temp_admin_purchase(ctx, user_data)
+
+            elif item_key == "hmw_role":
+                return await self._handle_hmw_role_purchase(ctx, user_data)
+
+            elif item_key == "name_change_card":
+                # For now, just confirm purchase - inventory system could be added later
+                return True, "Name change card added to your inventory - use !usename to activate"
+
+        except Exception as e:
+            await ctx.send(f"❌ Error processing purchase: {str(e)}", delete_after=10)
+            return False, f"Purchase error: {str(e)}"
+
+        return True, "Purchase completed successfully"
+
     @commands.command(name='usename')
-    @commands.cooldown(1, 300, commands.BucketType.user)  # 5 min cooldown
+    @commands.cooldown(1, 300, commands.BucketType.user)
     @commands.guild_only()
     async def use_name_change(self, ctx: commands.Context, member: discord.Member, *, nickname: str) -> None:
         """Use name change card on another member (24h duration)."""
         if not isinstance(ctx.author, discord.Member):
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
+        if ctx.guild is None:
             await ctx.send("❌ This command can only be used in a server.")
             return
 
@@ -182,9 +151,6 @@ class ShopCog(commands.Cog):
         if not nickname.replace(' ', '').replace('-', '').replace('_', '').isalnum():
             await ctx.send("❌ Nickname contains invalid characters.", delete_after=10)
             return
-
-        # Check if user has name change cards (implement inventory system if needed)
-        # For now, assume they have cards if they can afford them
 
         original_nick = member.nick if member.nick else member.name
 
@@ -220,44 +186,51 @@ class ShopCog(commands.Cog):
             )
             await ctx.send(embed=embed)
 
-    def _handle_temp_admin_purchase(self, ctx, user_data):
+    async def _handle_temp_admin_purchase(self, ctx, user_data) -> tuple[bool, str]:
         """Handle temporary admin role purchase."""
+        if ctx.guild is None:
+            return False, "This command can only be used in a server"
+
         try:
             # Get temp admin role
             temp_admin_role = ctx.guild.get_role(1393927331101544539)  # Replace with actual role ID
             if not temp_admin_role:
-                return False, "Temp admin role not found"
+                return False, "Temp admin role not found on this server"
 
             # Grant role
-            asyncio.create_task(ctx.author.add_roles(temp_admin_role, reason="Temporary admin purchased"))
+            await ctx.author.add_roles(temp_admin_role, reason="Temporary admin purchased")
 
             # Record expiration
             expires_at = (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()
-            asyncio.create_task(self.bot.db.add_temp_admin(ctx.author.id, expires_at, ctx.guild.id))
+            guild_id = ctx.guild.id  # Safe to access now since we checked above
+            await self.bot.db.add_temp_admin(ctx.author.id, expires_at, guild_id)
 
             return True, "Temporary admin role granted for 1 hour"
 
         except Exception as e:
             return False, f"Error granting temp admin: {e}"
 
-    def _handle_hmw_role_purchase(self, ctx, user_data):
+    async def _handle_hmw_role_purchase(self, ctx, user_data) -> tuple[bool, str]:
         """Handle HMW role purchase."""
+        if ctx.guild is None:
+            return False, "This command can only be used in a server"
+
         try:
             hmw_role = ctx.guild.get_role(1393927051685400790)  # Replace with actual role ID
             if not hmw_role:
-                return False, "HMW role not found"
+                return False, "HMW role not found on this server"
 
-            asyncio.create_task(ctx.author.add_roles(hmw_role, reason="HMW role purchased"))
+            await ctx.author.add_roles(hmw_role, reason="HMW role purchased")
             return True, "HMW role granted permanently"
 
         except Exception as e:
             return False, f"Error granting HMW role: {e}"
 
-    def _handle_nickname_lock_purchase(self, ctx, user_data):
+    async def _handle_nickname_lock_purchase(self, ctx, user_data) -> tuple[bool, str]:
         """Handle nickname lock purchase."""
         try:
-            asyncio.create_task(self.bot.db.add_nickname_lock(ctx.author.id))
-            return True, "Nickname lock activated - your name is now protected"
+            success = await self.bot.db.add_nickname_lock(ctx.author.id)
+            return success, "Nickname lock activated - your name is now protected" if success else "Failed to activate nickname lock"
 
         except Exception as e:
             return False, f"Error activating nickname lock: {e}"

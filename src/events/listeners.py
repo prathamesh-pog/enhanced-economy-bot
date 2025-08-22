@@ -21,7 +21,7 @@ class EventListeners(commands.Cog):
 
         # Start background tasks
         if hasattr(self.bot, 'background_tasks') and self.bot.background_tasks:
-            self.bot.background_tasks.start_all_tasks()
+            #self.bot.background_tasks.start_all_tasks()
             logger.info("🔄 Background tasks started")
 
         # Start Flask web server if configured

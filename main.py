@@ -1,188 +1,198 @@
-#!/usr/bin/env python3
-"""
-Enterprise Discord Bot - Main Application
-Modern, scalable Discord bot with proper architecture
-"""
+"""Main entry point for Spirit Bot Enterprise Edition."""
 
 import asyncio
 import logging
-from typing import Optional
+import signal
+import sys
+import os
+from datetime import datetime, timezone
 
 import discord
 from discord.ext import commands
 
-from src.core.config import Settings
+# Import your bot components
 from src.core.database import DatabaseManager
-from src.core.logging import setup_logging
-from src.core.exceptions import BotStartupError
-from src.services.health_service import HealthService
-from src.services.metrics_service import MetricsService
-from src.cogs.economy import EconomyCog
-from src.cogs.gambling import GamblingCog
-from src.cogs.admin import AdminCog
-from src.cogs.utility import UtilityCog
+from src.core.config import DatabaseConfig
+from src.tasks.background_tasks import BackgroundTasks
+from src.web.app import create_flask_app, run_flask_app
+
+from dotenv import load_dotenv
+load_dotenv()  # Add this line after imports
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    handlers=[
+        logging.FileHandler('spirit_bot.log'),
+        logging.StreamHandler(sys.stdout)
+    ]
+)
+
+logger = logging.getLogger(__name__)
+
+# Bot configuration
+BOT_TOKEN = os.getenv('DISCORD_BOT_TOKEN', 'YOUR_BOT_TOKEN_HERE')
+DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite:///spirit_bot.db')
+
+# Discord bot setup
+intents = discord.Intents.all()
 
 
-class EnterpriseBot(commands.Bot):
-    """Main bot class with enterprise features."""
+class SpiritBot(commands.Bot):
+    """Enhanced Discord bot with enterprise features."""
 
-    def __init__(self, settings: Settings):
-        self.settings = settings
-        self.db: Optional[DatabaseManager] = None
-        self.health_service: Optional[HealthService] = None
-        self.metrics_service: Optional[MetricsService] = None
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.db = None
+        self.background_tasks = None
+        self.flask_thread = None
+        self.start_time = datetime.now(timezone.utc)
 
-        # Configure bot intents
-        intents = discord.Intents.default()
-        intents.message_content = True
-        intents.members = True
+    async def setup_hook(self):
+        """Initialize bot components on startup."""
+        logger.info("🔄 Initializing Spirit Bot Enterprise Edition...")
 
-        super().__init__(
-            command_prefix=settings.bot.command_prefix,
-            intents=intents,
-            help_command=None,
-            case_insensitive=True,
-            strip_after_prefix=True
-        )
-
-    async def setup_hook(self) -> None:
-        """Setup hook called when bot is starting."""
-        logger = logging.getLogger(__name__)
-        logger.info("🚀 Starting Enterprise Discord Bot...")
-
-        try:
-            # Initialize core services
-            await self._initialize_services()
-
-            # Load cogs
-            await self._load_cogs()
-
-            # Setup background tasks
-            await self._setup_background_tasks()
-
-            logger.info("✅ Bot setup completed successfully")
-
-        except Exception as e:
-            logger.exception("❌ Failed to setup bot")
-            raise BotStartupError(f"Bot setup failed: {e}")
-
-    async def _initialize_services(self) -> None:
-        """Initialize all core services."""
-        # Database
-        self.db = DatabaseManager(self.settings.database)
+        # Initialize database
+        db_config = DatabaseConfig(url=DATABASE_URL, echo=False)
+        self.db = DatabaseManager(db_config)
         await self.db.initialize()
+        logger.info("✅ Database initialized")
 
-        # Health monitoring
-        self.health_service = HealthService(self.db)
+        # Initialize background tasks
+        self.background_tasks = BackgroundTasks(self)
+        logger.info("✅ Background tasks initialized")
 
-        # Metrics collection
-        self.metrics_service = MetricsService()
+        # Start Flask web server and store reference
+        flask_app = create_flask_app(self)
+        self.flask_thread = run_flask_app(host='0.0.0.0', port=8000)
+        # Store flask_app in bot instance to avoid unused variable warning
+        self.flask_app = flask_app
+        logger.info("🌐 Flask web server started on http://0.0.0.0:8000")
 
-    async def _load_cogs(self) -> None:
+        # Load all cogs
+        await self.load_all_cogs()
+
+    async def load_all_cogs(self):
         """Load all bot cogs."""
         cogs_to_load = [
-            EconomyCog,
-            GamblingCog,
-            AdminCog,
-            UtilityCog
+            'src.cogs.admin',
+            'src.cogs.economy',
+            'src.cogs.gambling',
+            'src.cogs.leaderboard',
+            'src.cogs.shop',
+            'src.cogs.utility',
+            'src.events.listeners',
+            'src.utils.error_handling'
         ]
 
-        for cog_class in cogs_to_load:
+        for cog in cogs_to_load:
             try:
-                await self.add_cog(cog_class(self))
-                logging.getLogger(__name__).info(f"✅ Loaded {cog_class.__name__}")
+                await self.load_extension(cog)
+                logger.info(f"✅ Loaded cog: {cog}")
             except Exception as e:
-                logging.getLogger(__name__).error(f"❌ Failed to load {cog_class.__name__}: {e}")
+                logger.error(f"❌ Failed to load cog {cog}: {e}")
 
-    async def _setup_background_tasks(self) -> None:
-        """Setup background tasks."""
-        if self.health_service:
-            await self.health_service.start_monitoring()
+        logger.info(f"📦 Loaded {len(self.cogs)} cogs successfully")
 
-        if self.metrics_service:
-            await self.metrics_service.start_collection()
-
-    async def on_ready(self) -> None:
+    async def on_ready(self):
         """Called when bot is ready."""
-        logger = logging.getLogger(__name__)
-        logger.info(f"🤖 {self.user} is ready!")
-        logger.info(f"📊 Connected to {len(self.guilds)} guilds")
+        # FIXED: Check if self.user is not None before accessing .name
+        bot_name = self.user.name if self.user else "Unknown Bot"
+        logger.info(f"🤖 {bot_name} is ready!")
+        logger.info(f"🏰 Connected to {len(self.guilds)} guilds")
 
-        # Calculate total users (handle None values)
-        total_users = sum(guild.member_count or 0 for guild in self.guilds)
-        logger.info(f"👥 Serving {total_users} users")
+        # FIXED: Safely handle guild member count with None values
+        total_members = sum(guild.member_count or 0 for guild in self.guilds)
+        logger.info(f"👥 Serving {total_members} users")
 
-        # Update metrics
-        if self.metrics_service:
-            await self.metrics_service.update_connection_metrics(
-                guilds=len(self.guilds),
-                users=total_users
-            )
+        # Start background tasks
+        if self.background_tasks:
+            self.background_tasks.start_all_tasks()
+            logger.info("🔄 Background tasks started")
 
-    async def on_command_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
-        """Global error handler."""
-        logger = logging.getLogger(__name__)
+        # Set bot activity
+        activity = discord.Activity(
+            type=discord.ActivityType.watching,
+            name="over the Spirit Realm | !help"
+        )
+        await self.change_presence(activity=activity, status=discord.Status.online)
 
-        # Update error metrics
-        if self.metrics_service:
-            await self.metrics_service.increment_error_counter(type(error).__name__)
+    async def on_command_error(self, ctx, error):
+        """Global command error handler."""
+        # The GlobalErrorHandler cog will handle this automatically
+        # This method can remain empty or add additional logging
+        if not hasattr(ctx.command, 'on_error'):
+            logger.error(f"Unhandled command error in {ctx.command}: {error}")
 
-        # Handle specific errors
-        if isinstance(error, commands.CommandOnCooldown):
-            await ctx.send(
-                f"⏰ Command on cooldown. Try again in {error.retry_after:.1f}s",
-                delete_after=10
-            )
-        elif isinstance(error, commands.MissingPermissions):
-            await ctx.send("❌ You don't have permission to use this command.", delete_after=10)
-        elif isinstance(error, commands.BadArgument):
-            await ctx.send("❌ Invalid argument provided.", delete_after=10)
-        else:
-            logger.error(f"Unhandled error in {ctx.command}: {error}", exc_info=error)
-            await ctx.send("❌ An unexpected error occurred.", delete_after=10)
-
-    async def close(self) -> None:
+    async def close(self):
         """Graceful shutdown."""
-        logger = logging.getLogger(__name__)
-        logger.info("🛑 Shutting down bot...")
+        logger.info("🛑 Shutting down Spirit Bot...")
 
-        # Stop services
-        if self.health_service:
-            await self.health_service.stop_monitoring()
+        # Stop background tasks
+        if self.background_tasks:
+            self.background_tasks.stop_all_tasks()
+            logger.info("✅ Background tasks stopped")
 
+        # Close database connections
         if self.db:
             await self.db.close()
+            logger.info("✅ Database connections closed")
 
+        # Close bot connection
         await super().close()
         logger.info("✅ Bot shutdown complete")
 
 
+def setup_signal_handlers(bot_instance):
+    """Setup signal handlers for graceful shutdown."""
+    def signal_handler(sig, frame):
+        logger.info(f"🔔 Received signal {sig}, initiating shutdown...")
+        asyncio.create_task(bot_instance.close())
+        sys.exit(0)
+
+    signal.signal(signal.SIGINT, signal_handler)
+    signal.signal(signal.SIGTERM, signal_handler)
+
+
 async def main():
     """Main entry point."""
-    # Load configuration
-    settings = Settings()
+    # Validate token
+    if BOT_TOKEN == 'YOUR_BOT_TOKEN_HERE' or not BOT_TOKEN:
+        logger.error("❌ Discord bot token not configured!")
+        logger.error("Set DISCORD_BOT_TOKEN environment variable or update main.py")
+        sys.exit(1)
 
-    # Setup logging
-    setup_logging(settings.logging)
-    logger = logging.getLogger(__name__)
+    # Create bot instance
+    bot = SpiritBot(command_prefix='!', intents=intents, help_command=None)
+
+    # Setup signal handlers
+    setup_signal_handlers(bot)
 
     try:
-        # Validate configuration
-        if not settings.bot.token:
-            raise BotStartupError("Discord bot token not configured")
-
-        # Create and start bot
-        bot = EnterpriseBot(settings)
-
-        async with bot:
-            await bot.start(settings.bot.token)
-
-    except KeyboardInterrupt:
-        logger.info("🛑 Received shutdown signal")
+        # Start the bot
+        logger.info("🚀 Starting Spirit Bot Enterprise Edition...")
+        await bot.start(BOT_TOKEN)
+    except discord.LoginFailure:
+        logger.error("❌ Invalid bot token! Please check your token.")
     except Exception as e:
-        logger.exception(f"❌ Bot crashed: {e}")
-        raise
+        logger.exception(f"❌ Unexpected error: {e}")
+    finally:
+        # Ensure cleanup
+        if not bot.is_closed():
+            await bot.close()
 
 
-if __name__ == "__main__":
-    asyncio.run(main())
+if __name__ == '__main__':
+    # Print startup banner
+    print("=" * 60)
+    print("🌟 SPIRIT BOT ENTERPRISE EDITION 🌟")
+    print("Advanced Discord Economy & Gaming System")
+    print("=" * 60)
+
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        logger.info("👋 Bot stopped by user")
+    except Exception as e:
+        logger.exception(f"💥 Fatal error: {e}")

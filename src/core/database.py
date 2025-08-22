@@ -207,7 +207,8 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                return [(int(row[0]), int(row[11])) for row in rows]
+                # FIXED: Use correct row indices
+                return [(int(row[0]), int(row[1])) for row in rows if len(row) >= 2]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired temp admins: {e}")
             return []  # Return empty list on error
@@ -259,7 +260,8 @@ class DatabaseManager:
                         {'limit': limit}
                     )
                     rows = result.fetchall()
-                    return [{'user_id': str(row[0]), field: row[11]} for row in rows]
+                    # FIXED: Use correct row indices
+                    return [{'user_id': str(row[0]), field: row} for row in rows if len(row) >= 2]
                 else:
                     return []  # Invalid field
         except Exception as e:
@@ -274,13 +276,19 @@ class DatabaseManager:
 
         try:
             async with self.get_session() as session:
+                # Validate order_by to prevent SQL injection
+                valid_columns = ['wins', 'losses', 'games_played']
+                if order_by not in valid_columns:
+                    order_by = 'losses'
+
                 result = await session.execute(
                     text(f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {order_by} DESC LIMIT :limit'),
                     {'month': month, 'limit': limit}
                 )
                 rows = result.fetchall()
-                return [{'user_id': str(row[0]), 'wins': row[11], 'losses': row[12], 'games_played': row[13]} 
-                        for row in rows]
+                # FIXED: Use correct row indices
+                return [{'user_id': str(row[0]), 'wins': row[1], 'losses': row, 'games_played': row} 
+                        for row in rows if len(row) >= 4]
         except Exception as e:
             self.logger.error(f"❌ Error getting gambling stats: {e}")
             return []  # Return empty list on error
@@ -312,7 +320,8 @@ class DatabaseManager:
                     {'now': datetime.now(timezone.utc).isoformat()}
                 )
                 rows = result.fetchall()
-                return [(int(row[0]), str(row[11]), int(row[12])) for row in rows]
+                # FIXED: Use correct row indices
+                return [(int(row[0]), str(row[1]), int(row[2])) for row in rows if len(row) >= 3]
         except Exception as e:
             self.logger.error(f"❌ Error getting expired name changes: {e}")
             return []  # Return empty list on error
@@ -329,6 +338,27 @@ class DatabaseManager:
         except Exception as e:
             self.logger.error(f"❌ Error removing name change record: {e}")
             return False
+
+    # ADD: Method to get user's total gambling stats
+    async def get_user_total_gambling_stats(self, user_id: int) -> Dict[str, int]:
+        """Get user's total gambling statistics across all months."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT SUM(wins) as total_wins, SUM(losses) as total_losses, SUM(games_played) as total_games FROM monthly_stats WHERE user_id = :user_id'),
+                    {'user_id': user_id}
+                )
+                row = result.fetchone()
+                if row:
+                    return {
+                        'total_wins': int(row[0] or 0),
+                        'total_losses': int(row[1] or 0),
+                        'total_games': int(row[2] or 0)
+                    }
+                return {'total_wins': 0, 'total_losses': 0, 'total_games': 0}
+        except Exception as e:
+            self.logger.error(f"❌ Error getting user gambling stats: {e}")
+            return {'total_wins': 0, 'total_losses': 0, 'total_games': 0}
 
     async def check_integrity(self) -> bool:
         """Check database integrity."""

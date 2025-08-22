@@ -1,12 +1,10 @@
 """Complete leaderboard commands with real data integration."""
 
 from datetime import datetime, timezone
-from typing import Optional, List
+from typing import Optional
 
 import discord
 from discord.ext import commands
-
-from src.core.database import DatabaseManager
 
 
 class LeaderboardCog(commands.Cog):
@@ -14,7 +12,7 @@ class LeaderboardCog(commands.Cog):
 
     def __init__(self, bot):
         self.bot = bot
-        self.db: DatabaseManager = bot.db
+        self.db = bot.db
 
     @commands.command(name='top')
     @commands.cooldown(1, 10, commands.BucketType.guild)
@@ -31,10 +29,12 @@ class LeaderboardCog(commands.Cog):
         medal_emojis = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
 
         leaderboard_text = ""
-        for i, user_data in enumerate(top_users):
+        for i, user_data in enumerate(top_users[:10]):
             user = self.bot.get_user(int(user_data['user_id']))
             username = user.display_name if user else "Unknown User"
-            leaderboard_text += f"{medal_emojis[i]} **{username}** - `{user_data['balance']:,}` SS\n"
+            # FIXED: Use correct field access
+            balance = user_data.get('balance', 0)
+            leaderboard_text += f"{medal_emojis[i]} **{username}** - `{balance:,}` SS\n"
 
         if not leaderboard_text:
             leaderboard_text = "``````"
@@ -49,7 +49,6 @@ class LeaderboardCog(commands.Cog):
     async def lucky_players(self, ctx: commands.Context) -> None:
         """Show top Spirit Points holders and cosmic energy pool."""
         sp_leaders = await self.db.get_leaderboard('spirit_points', 10)
-        total_sp = sum(user['spirit_points'] for user in sp_leaders)
 
         embed = discord.Embed(
             title="🍀 **COSMIC FORTUNE READING**",
@@ -60,12 +59,16 @@ class LeaderboardCog(commands.Cog):
         medal_emojis = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
 
         energy_text = ""
-        for i, user_data in enumerate(sp_leaders):
+        total_sp = 0
+        for i, user_data in enumerate(sp_leaders[:10]):
             user = self.bot.get_user(int(user_data['user_id']))
             username = user.display_name if user else "Unknown User"
-            energy_text += f"{medal_emojis[i]} **{username}** - `{user_data['spirit_points']:,}` SP\n"
+            # FIXED: Use correct field access
+            spirit_points = user_data.get('spirit_points', 0)
+            total_sp += spirit_points
+            energy_text += f"{medal_emojis[i]} **{username}** - `{spirit_points:,}` SP\n"
 
-        embed.add_field(name="⚡ **Energy Masters**", value=energy_text or "No data", inline=False)
+        embed.add_field(name="⚡ **Energy Masters**", value=energy_text or "No energy data", inline=False)
         embed.add_field(name="🌟 **Total Energy Pool**", value=f"`{total_sp:,} SP`", inline=False)
         embed.add_field(name="🔮 **Fortune Insight**", 
                        value="*The cosmic winds bring favorable omens to those who seek power...*", 
@@ -91,10 +94,10 @@ class LeaderboardCog(commands.Cog):
 
         loss_text = ""
         total_losses = 0
-        for i, stats in enumerate(loss_leaders):
+        for i, stats in enumerate(loss_leaders[:10]):
             user = self.bot.get_user(int(stats['user_id']))
             username = user.display_name if user else "Unknown User"
-            losses = stats['losses']
+            losses = stats.get('losses', 0)
             total_losses += losses
             loss_text += f"{skull_emojis[i]} **{username}** - `{losses:,}` SP lost\n"
 
@@ -133,7 +136,9 @@ class LeaderboardCog(commands.Cog):
 
         # Risk assessment
         if user_stats['games_played'] > 0:
-            loss_rate = (user_stats['losses'] / user_stats['games_played']) * 100
+            total_wagered = user_stats['wins'] + user_stats['losses']
+            loss_rate = (user_stats['losses'] / total_wagered * 100) if total_wagered > 0 else 0
+
             if loss_rate > 70:
                 risk_level = "🔴 **EXTREME RISK**"
             elif loss_rate > 50:
@@ -146,6 +151,8 @@ class LeaderboardCog(commands.Cog):
             risk_level = "⚪ **NO DATA**"
 
         embed.add_field(name="📊 **Risk Assessment**", value=risk_level, inline=False)
+        embed.add_field(name="🎮 **Games Played**", value=f"`{user_stats['games_played']}`", inline=True)
+
         embed.add_field(name="🔮 **Cosmic Insight**", 
                        value="*The universe watches your gambling journey...*", 
                        inline=False)

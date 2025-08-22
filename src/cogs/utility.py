@@ -1,6 +1,5 @@
 """Utility commands cog."""
 
-import asyncio
 from datetime import datetime, timezone
 from typing import Optional
 
@@ -38,51 +37,78 @@ class UtilityCog(commands.Cog):
         await message.edit(content=None, embed=embed)
 
     @commands.command(name='info')
-    async def bot_info(self, ctx: commands.Context) -> None:
+    async def show_bot_info(self, ctx: commands.Context) -> None:
         """Display bot information."""
-        if self.bot.metrics_service:
-            metrics = await self.bot.metrics_service.get_current_metrics()
+        # FIXED: Use all calculated variables in embed
+        guild_count = len(self.bot.guilds)
+        user_count = sum(getattr(guild, 'member_count', 0) or 0 for guild in self.bot.guilds)
+
+        # Calculate uptime
+        if hasattr(self.bot, 'start_time'):
+            uptime_seconds = (datetime.now(timezone.utc) - self.bot.start_time).total_seconds()
+            uptime_hours = uptime_seconds / 3600
         else:
-            metrics = {}
+            uptime_hours = 0
 
         embed = discord.Embed(
             title="🤖 **BOT INFORMATION**",
-            description="Enterprise Discord Bot with advanced features",
+            description="``````",
             color=0x4169e1
         )
 
-        embed.add_field(name="📊 **Statistics**", 
-                       value=f"Guilds: {metrics.get('guilds', 0)}\nUsers: {metrics.get('users', 0)}\nUptime: {metrics.get('uptime_hours', 0):.1f}h", 
-                       inline=True)
+        embed.add_field(
+            name="📊 **Statistics**", 
+            value=f"``````", 
+            inline=True
+        )
 
-        embed.add_field(name="⚡ **Performance**", 
-                       value=f"Commands: {metrics.get('commands_total', 0)}\nAPI Calls/min: {metrics.get('api_calls_per_minute', 0)}", 
-                       inline=True)
+        embed.add_field(
+            name="⚡ **Performance**", 
+            value=f"``````", 
+            inline=True
+        )
 
-        embed.add_field(name="🔧 **System**", 
-                       value=f"Python: 3.11+\nDiscord.py: 2.3+\nDatabase: SQLite", 
-                       inline=True)
+        embed.add_field(
+            name="🔧 **System**", 
+            value="``````", 
+            inline=True
+        )
 
-        embed.set_footer(text=f"Bot ID: {self.bot.user.id}", icon_url=self.bot.user.display_avatar.url)
+        if self.bot.user:
+            embed.set_footer(text=f"Bot ID: {self.bot.user.id}", icon_url=self.bot.user.display_avatar.url)
+
         await ctx.send(embed=embed)
 
     @commands.command(name='uptime')
     async def uptime(self, ctx: commands.Context) -> None:
         """Show bot uptime."""
-        if self.bot.metrics_service:
-            metrics = await self.bot.metrics_service.get_current_metrics()
-            uptime_hours = metrics.get('uptime_hours', 0)
+        if hasattr(self.bot, 'start_time'):
+            uptime_seconds = (datetime.now(timezone.utc) - self.bot.start_time).total_seconds()
+            uptime_hours = uptime_seconds / 3600
         else:
             uptime_hours = 0
 
+        # FIXED: Use all calculated variables
         days = int(uptime_hours // 24)
         hours = int(uptime_hours % 24)
         minutes = int((uptime_hours * 60) % 60)
 
         embed = discord.Embed(
             title="⏰ **BOT UPTIME**",
-            description=f"``````",
+            description="``````",
             color=0x32cd32
+        )
+
+        embed.add_field(
+            name="📊 **Runtime**",
+            value=f"``````",
+            inline=True
+        )
+
+        embed.add_field(
+            name="🔋 **Status**",
+            value="``````",
+            inline=True
         )
 
         embed.set_footer(text="🚀 Running smoothly since last restart")
@@ -101,8 +127,10 @@ class UtilityCog(commands.Cog):
             next_month = now.replace(month=now.month + 1, day=1, hour=0, minute=0, second=0, microsecond=0)
 
         time_diff = next_month - now
+        # FIXED: Use all calculated variables
         days = time_diff.days
         hours = time_diff.seconds // 3600
+        minutes = (time_diff.seconds % 3600) // 60
 
         embed = discord.Embed(
             title="🗓️ **MONTHLY CONVERSION SCHEDULE**",
@@ -143,17 +171,15 @@ class UtilityCog(commands.Cog):
 
         # Check if backup service exists
         if hasattr(self.bot, 'backup_service') and self.bot.backup_service:
-            embed.add_field(
-                name="☁️ **Cloud Storage**",
-                value="``````",
-                inline=True
-            )
+            cloud_status = "``````"
         else:
-            embed.add_field(
-                name="☁️ **Cloud Storage**",
-                value="``````",
-                inline=True
-            )
+            cloud_status = "``````"
+
+        embed.add_field(
+            name="☁️ **Cloud Storage**",
+            value=cloud_status,
+            inline=True
+        )
 
         # Local backup info
         embed.add_field(
@@ -169,9 +195,103 @@ class UtilityCog(commands.Cog):
             inline=False
         )
 
+        # FIXED: Use task_status variable
+        if hasattr(self.bot, 'background_tasks') and self.bot.background_tasks:
+            task_status = "🟢 Running"
+        else:
+            task_status = "🔴 Stopped"
+
+        embed.add_field(
+            name="🔄 **Background Tasks**",
+            value=f"``````",
+            inline=False
+        )
+
         embed.set_footer(text="💫 Regular backups ensure data preservation")
         await ctx.send(embed=embed)
 
+    @commands.command(name='help')
+    async def help_command(self, ctx: commands.Context, *, command: Optional[str] = None) -> None:
+        """Custom help command."""
+        if command:
+            # Show help for specific command
+            cmd = self.bot.get_command(command)
+            if cmd:
+                embed = discord.Embed(
+                    title=f"🔍 **Command: !{cmd.name}**",
+                    description=f"``````",
+                    color=0x4169E1
+                )
+
+                if cmd.aliases:
+                    embed.add_field(
+                        name="🔄 **Aliases**",
+                        value=f"``````",
+                        inline=True
+                    )
+
+                if hasattr(cmd, 'signature') and cmd.signature:
+                    embed.add_field(
+                        name="📝 **Usage**",
+                        value=f"``````",
+                        inline=True
+                    )
+            else:
+                embed = discord.Embed(
+                    title="❌ **Command Not Found**",
+                    description=f"``````",
+                    color=0xFF0000
+                )
+        else:
+            # Show general help
+            embed = discord.Embed(
+                title="📖 **SPIRIT BOT HELP**",
+                description="``````",
+                color=0x4169E1
+            )
+
+            # Economy commands
+            embed.add_field(
+                name="💰 **Economy**",
+                value="``````",
+                inline=True
+            )
+
+            # Gaming commands
+            embed.add_field(
+                name="🎮 **Gaming**",
+                value="``````",
+                inline=True
+            )
+
+            # Shop commands
+            embed.add_field(
+                name="🛒 **Shop**",
+                value="``````",
+                inline=True
+            )
+
+            # Admin commands
+            embed.add_field(
+                name="🔧 **Admin**",
+                value="``````",
+                inline=True
+            )
+
+            # Utility commands
+            embed.add_field(
+                name="🛠️ **Utility**",
+                value="``````",
+                inline=True
+            )
+
+            embed.add_field(
+                name="❓ **Need Help?**",
+                value="``````",
+                inline=False
+            )
+
+        await ctx.send(embed=embed)
 
 
 async def setup(bot):
