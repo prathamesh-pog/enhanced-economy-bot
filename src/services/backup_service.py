@@ -156,12 +156,8 @@ class EnhancedGitHubBackupService:
         signal.signal(signal.SIGINT, shutdown_handler)
 
         # Windows compatibility - only add if it exists
-        try:
+        if hasattr(signal, 'SIGBREAK'):
             signal.signal(signal.SIGBREAK, shutdown_handler)
-        except AttributeError:
-            # SIGBREAK doesn't exist on non-Windows systems
-            pass
-            pass
 
     async def graceful_shutdown(self):
         """Perform graceful shutdown with emergency backup if needed."""
