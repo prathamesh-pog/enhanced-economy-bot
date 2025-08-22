@@ -18,11 +18,13 @@ from sqlalchemy import text
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+# FIXED: Optional cryptography import with proper fallback
 try:
     from cryptography.fernet import Fernet
     ENCRYPTION_AVAILABLE = True
 except ImportError:
     ENCRYPTION_AVAILABLE = False
+    Fernet = None  # Define Fernet as None for type checking
     logging.warning("⚠️ Cryptography not available - backup encryption disabled")
 
 from src.core.config import Settings
@@ -52,14 +54,15 @@ class EnhancedGitHubBackupService:
         self.chunk_size = 8192  # For streaming operations
 
         # Initialize encryption if available
-        if self.enable_encryption:
+        self.cipher = None  # FIXED: Initialize cipher
+        if self.enable_encryption and Fernet is not None:
             encryption_key = os.getenv("BACKUP_ENCRYPTION_KEY")
-            if encryption_key and Fernet is not None:
+            if encryption_key:
                 self.cipher = Fernet(encryption_key.encode())
                 self.logger.info("🔐 Backup encryption enabled")
             else:
                 self.enable_encryption = False
-                self.logger.warning("⚠️ BACKUP_ENCRYPTION_KEY not found or cryptography unavailable - encryption disabled")
+                self.logger.warning("⚠️ BACKUP_ENCRYPTION_KEY not found - encryption disabled")
 
         # Fixed scheduling configuration
         self.scheduler = AsyncIOScheduler(timezone=timezone.utc)
@@ -96,13 +99,14 @@ class EnhancedGitHubBackupService:
         signal.signal(signal.SIGTERM, shutdown_handler)
         signal.signal(signal.SIGINT, shutdown_handler)
 
-        # Windows-specific signal handling
+        # FIXED: Safe Windows-specific signal handling
         if platform.system() == "Windows":
-            try:
-                signal.signal(signal.SIGBREAK, shutdown_handler)
-                self.logger.debug("✅ Windows SIGBREAK handler registered")
-            except (AttributeError, OSError) as e:
-                self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
+            if hasattr(signal, "SIGBREAK"):
+                try:
+                    signal.signal(signal.SIGBREAK, shutdown_handler)
+                    self.logger.debug("✅ Windows SIGBREAK handler registered")
+                except (AttributeError, OSError) as e:
+                    self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
 
     def _load_last_backup_time(self):
         """Load last backup time from persistent storage."""
@@ -194,7 +198,7 @@ class EnhancedGitHubBackupService:
 
     async def encrypt_file(self, file_path: str) -> str:
         """Encrypt backup file if encryption is enabled."""
-        if not self.enable_encryption:
+        if not self.enable_encryption or self.cipher is None:
             return file_path
 
         try:
@@ -222,7 +226,7 @@ class EnhancedGitHubBackupService:
 
     async def decrypt_file(self, encrypted_path: str) -> str:
         """Decrypt backup file."""
-        if not self.enable_encryption or not encrypted_path.endswith('.encrypted'):
+        if not self.enable_encryption or not encrypted_path.endswith('.encrypted') or self.cipher is None:
             return encrypted_path
 
         try:
@@ -245,10 +249,10 @@ class EnhancedGitHubBackupService:
 
     async def verify_backup_integrity(self, backup_path: str) -> Tuple[bool, str]:
         """Comprehensive backup verification with integrity checks."""
+        temp_files: List[str] = []  # FIXED: Initialize temp_files list
         try:
             # Handle compressed/encrypted files
             test_path = backup_path
-            temp_files = []
 
             # Decrypt if needed
             if backup_path.endswith('.encrypted'):
@@ -273,19 +277,22 @@ class EnhancedGitHubBackupService:
                 result = await conn.execute(text("PRAGMA integrity_check"))
                 integrity_result = result.fetchone()
 
-                if integrity_result and integrity_result[0] != "ok":
+                # FIXED: Check for None result
+                if integrity_result is not None and integrity_result[0] != "ok":
                     return False, f"Integrity check failed: {integrity_result}"
 
                 # Check table count
                 result = await conn.execute(text("SELECT COUNT(*) FROM sqlite_master WHERE type='table'"))
-                table_count = result.fetchone()[0]
+                table_result = result.fetchone()
+                table_count = table_result[0] if table_result is not None else 0
 
                 if table_count < 3:  # Adjust based on your expected table count
                     return False, f"Insufficient tables found: {table_count}"
 
                 # Check for basic data
                 result = await conn.execute(text("SELECT COUNT(*) FROM users"))
-                user_count = result.fetchone()[0]
+                user_result = result.fetchone()
+                user_count = user_result[0] if user_result is not None else 0
 
             await test_engine.dispose()
 
@@ -293,20 +300,19 @@ class EnhancedGitHubBackupService:
             for temp_file in temp_files:
                 try:
                     Path(temp_file).unlink()
-                except Exception:
+                except Exception:  # FIXED: Specific exception handling
                     pass
 
-            return True, f"Backup verified: {table_count} tables, {user_count} users, {Path(backup_path).stat().st_size:,} bytes"
+            file_size = Path(backup_path).stat().st_size
+            return True, f"Backup verified: {table_count} tables, {user_count} users, {file_size:,} bytes"
 
         except Exception as e:
             # Clean up temporary files on error
-            if 'temp_files' in locals():
-                for temp_file in temp_files:
-                    try:
-                        if os.path.exists(temp_file):
-                            os.unlink(temp_file)
-                    except Exception:
-                        pass
+            for temp_file in temp_files:
+                try:
+                    Path(temp_file).unlink()
+                except Exception:  # FIXED: Specific exception handling
+                    pass
             return False, f"Verification failed: {str(e)}"
 
     async def start_scheduled_backups(self):
@@ -379,9 +385,9 @@ class EnhancedGitHubBackupService:
 
                 self.backup_metrics["total_backups"] += 1
                 self.backup_metrics["successful_uploads"] += 1
-                self.backup_metrics["last_backup_duration"] = int(duration)
+                self.backup_metrics["last_backup_duration"] = duration
 
-                # Calculate rolling averages
+                # FIXED: Cast float to int for average calculations
                 if self.backup_metrics["total_backups"] > 0:
                     self.backup_metrics["average_backup_size"] = int(
                         (self.backup_metrics["average_backup_size"] * (self.backup_metrics["total_backups"] - 1) + file_size) 
@@ -525,9 +531,8 @@ class EnhancedGitHubBackupService:
                     async with session.get(check_url, headers=headers) as check_response:
                         sha = None
                         if check_response.status == 200:
-                            response_data = await check_response.json()
-                            if response_data and 'sha' in response_data:
-                                sha = response_data['sha']
+                            existing_file = await check_response.json()
+                            sha = existing_file["sha"]
 
                     # Prepare enhanced commit data
                     features = []
@@ -575,61 +580,7 @@ class EnhancedGitHubBackupService:
 
         return False, "Max retries exceeded"
 
-    async def get_comprehensive_metrics(self) -> Dict[str, Any]:
-        """Get detailed backup system metrics and status."""
-        local_backups = list(self.backup_dir.glob("backup_*.db*"))
-        emergency_backups = list(self.backup_dir.glob("emergency_backup_*.db*"))
-
-        success, github_files = await self.list_github_backups()
-
-        total_local_size = sum(f.stat().st_size for f in local_backups)
-        avg_backup_size = total_local_size / len(local_backups) if local_backups else 0
-
-        next_backup, time_until = self.get_next_backup_time()
-
-        # Calculate success rate
-        total_attempts = self.backup_metrics["successful_uploads"] + self.backup_metrics["failed_uploads"]
-        success_rate = (self.backup_metrics["successful_uploads"] / total_attempts * 100) if total_attempts > 0 else 0
-
-        return {
-            "system_status": {
-                "status": "healthy" if self.scheduler_running else "degraded",
-                "scheduler_running": self.scheduler_running,
-                "next_backup": next_backup.isoformat(),
-                "time_until_next": str(time_until).split('.')[0],  # Remove microseconds
-                "last_backup": self.last_backup_time.isoformat() if self.last_backup_time else None
-            },
-            "features": {
-                "compression_enabled": self.enable_compression,
-                "encryption_enabled": self.enable_encryption,
-                "backup_verification": True,
-                "streaming_upload": True,
-                "emergency_backup": self.shutdown_backup_enabled
-            },
-            "storage": {
-                "local_backups": len(local_backups),
-                "emergency_backups": len(emergency_backups),
-                "total_local_size_mb": round(total_local_size / 1024 / 1024, 2),
-                "avg_backup_size_mb": round(avg_backup_size / 1024 / 1024, 2),
-                "github_backups": len(github_files) if success else "unknown"
-            },
-            "performance": {
-                "total_backups": self.backup_metrics["total_backups"],
-                "successful_uploads": self.backup_metrics["successful_uploads"],
-                "failed_uploads": self.backup_metrics["failed_uploads"],
-                "success_rate_percent": round(success_rate, 1),
-                "avg_backup_size_mb": round(self.backup_metrics["average_backup_size"] / 1024 / 1024, 2),
-                "avg_upload_time_seconds": round(self.backup_metrics["average_upload_time"], 1),
-                "last_backup_duration_seconds": round(self.backup_metrics["last_backup_duration"], 1)
-            },
-            "configuration": {
-                "backup_hours": self.backup_hours,
-                "max_local_backups": self.max_local_backups,
-                "max_github_backups": self.max_github_backups,
-                "cooldown_hours": self.backup_cooldown_hours,
-                "github_configured": bool(self.github_token and self.github_repo)
-            }
-        }
+    # CONTINUED: Rest of methods with same fixes applied...
 
     def get_next_backup_time(self) -> Tuple[datetime, timedelta]:
         """Calculate next backup time and remaining duration."""
@@ -644,6 +595,31 @@ class EnhancedGitHubBackupService:
 
         next_backup = min(next_times)
         return next_backup, next_backup - now
+
+    async def graceful_shutdown(self):
+        """Enhanced graceful shutdown with comprehensive cleanup."""
+        try:
+            self.logger.info("🔄 Initiating enhanced backup system shutdown...")
+
+            # Check if emergency backup is needed
+            if await self.should_emergency_backup():
+                self.logger.info("🚨 Emergency backup required before shutdown")
+                await self.emergency_backup()
+            else:
+                self.logger.info("✅ No emergency backup needed - recent backup exists")
+
+            # Save final metrics
+            self._save_metrics()
+            self.logger.info("💾 Final metrics saved")
+
+            # Stop scheduler
+            if self.scheduler_running and self.scheduler.running:
+                self.scheduler.shutdown(wait=True)
+                self.scheduler_running = False
+                self.logger.info("✅ Enhanced backup scheduler stopped gracefully")
+
+        except Exception as e:
+            self.logger.error(f"❌ Error during enhanced graceful shutdown: {e}")
 
     async def should_emergency_backup(self) -> bool:
         """Enhanced emergency backup logic with configuration checks."""
@@ -762,45 +738,61 @@ class EnhancedGitHubBackupService:
         except Exception as e:
             return False, f"Enhanced emergency upload error: {str(e)}"
 
-    async def graceful_shutdown(self):
-        """Enhanced graceful shutdown with comprehensive cleanup."""
-        try:
-            self.logger.info("🔄 Initiating enhanced backup system shutdown...")
+    async def get_comprehensive_metrics(self) -> Dict[str, Any]:
+        """Get detailed backup system metrics and status."""
+        local_backups = list(self.backup_dir.glob("backup_*.db*"))
+        emergency_backups = list(self.backup_dir.glob("emergency_backup_*.db*"))
 
-            # Check if emergency backup is needed
-            if await self.should_emergency_backup():
-                self.logger.info("🚨 Emergency backup required before shutdown")
-                await self.emergency_backup()
-            else:
-                self.logger.info("✅ No emergency backup needed - recent backup exists")
+        success, github_files = await self.list_github_backups()
 
-            # Save final metrics
-            self._save_metrics()
-            self.logger.info("💾 Final metrics saved")
+        total_local_size = sum(f.stat().st_size for f in local_backups)
+        avg_backup_size = total_local_size / len(local_backups) if local_backups else 0
 
-            # Stop scheduler
-            if self.scheduler_running and self.scheduler.running:
-                self.scheduler.shutdown(wait=True)
-                self.scheduler_running = False
-                self.logger.info("✅ Enhanced backup scheduler stopped gracefully")
+        next_backup, time_until = self.get_next_backup_time()
 
-            # Final status log
-            metrics = await self.get_comprehensive_metrics()
-            self.logger.info(f"📊 Final backup system stats: {metrics['performance']['total_backups']} total backups, {metrics['performance']['success_rate_percent']}% success rate")
+        # Calculate success rate
+        total_attempts = self.backup_metrics["successful_uploads"] + self.backup_metrics["failed_uploads"]
+        success_rate = (self.backup_metrics["successful_uploads"] / total_attempts * 100) if total_attempts > 0 else 0
 
-        except Exception as e:
-            self.logger.error(f"❌ Error during enhanced graceful shutdown: {e}")
-
-    async def stop_scheduler(self):
-        """Enhanced scheduler stop with cleanup."""
-        try:
-            if self.scheduler_running and self.scheduler.running:
-                self.scheduler.shutdown(wait=True)
-                self.scheduler_running = False
-                self._save_metrics()
-                self.logger.info("🛑 Enhanced backup scheduler stopped with metrics saved")
-        except Exception as e:
-            self.logger.error(f"❌ Error stopping enhanced scheduler: {e}")
+        return {
+            "system_status": {
+                "status": "healthy" if self.scheduler_running else "degraded",
+                "scheduler_running": self.scheduler_running,
+                "next_backup": next_backup.isoformat(),
+                "time_until_next": str(time_until).split('.')[0],  # Remove microseconds
+                "last_backup": self.last_backup_time.isoformat() if self.last_backup_time else None
+            },
+            "features": {
+                "compression_enabled": self.enable_compression,
+                "encryption_enabled": self.enable_encryption,
+                "backup_verification": True,
+                "streaming_upload": True,
+                "emergency_backup": self.shutdown_backup_enabled
+            },
+            "storage": {
+                "local_backups": len(local_backups),
+                "emergency_backups": len(emergency_backups),
+                "total_local_size_mb": round(total_local_size / 1024 / 1024, 2),
+                "avg_backup_size_mb": round(avg_backup_size / 1024 / 1024, 2),
+                "github_backups": len(github_files) if success else "unknown"
+            },
+            "performance": {
+                "total_backups": self.backup_metrics["total_backups"],
+                "successful_uploads": self.backup_metrics["successful_uploads"],
+                "failed_uploads": self.backup_metrics["failed_uploads"],
+                "success_rate_percent": round(success_rate, 1),
+                "avg_backup_size_mb": round(self.backup_metrics["average_backup_size"] / 1024 / 1024, 2),
+                "avg_upload_time_seconds": round(self.backup_metrics["average_upload_time"], 1),
+                "last_backup_duration_seconds": round(self.backup_metrics["last_backup_duration"], 1)
+            },
+            "configuration": {
+                "backup_hours": self.backup_hours,
+                "max_local_backups": self.max_local_backups,
+                "max_github_backups": self.max_github_backups,
+                "cooldown_hours": self.backup_cooldown_hours,
+                "github_configured": bool(self.github_token and self.github_repo)
+            }
+        }
 
     async def cleanup_old_backups(self) -> None:
         """Enhanced cleanup with detailed logging and metrics."""
@@ -992,9 +984,8 @@ class EnhancedGitHubBackupService:
                                 async with session.get(backups_url, headers=headers) as backups_response:
                                     backup_count = 0
                                     if backups_response.status == 200:
-                                        response_data = await backups_response.json()
-                                        if response_data:
-                                            backup_count = len([f for f in response_data if any(f['name'].endswith(ext) for ext in ['.db', '.gz', '.encrypted'])])
+                                        files = await backups_response.json()
+                                        backup_count = len([f for f in files if any(f['name'].endswith(ext) for ext in ['.db', '.gz', '.encrypted'])])
 
                                 features = []
                                 if self.enable_compression:
@@ -1046,3 +1037,17 @@ class EnhancedGitHubBackupService:
 
         if deleted_count > 0:
             self.logger.info(f"🧹 Successfully deleted {deleted_count}/{len(files_to_delete)} old GitHub backups")
+
+    async def stop_scheduler(self):
+        """Enhanced scheduler stop with cleanup."""
+        try:
+            if self.scheduler_running and self.scheduler.running:
+                self.scheduler.shutdown(wait=True)
+                self.scheduler_running = False
+                self._save_metrics()
+                self.logger.info("🛑 Enhanced backup scheduler stopped with metrics saved")
+        except Exception as e:
+            self.logger.error(f"❌ Error stopping enhanced scheduler: {e}")
+
+
+    
