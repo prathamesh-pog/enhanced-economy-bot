@@ -20,6 +20,7 @@ from src.web.app import create_flask_app, run_flask_app
 GITHUB_CONFIGURED = bool(os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO'))
 if GITHUB_CONFIGURED:
     from src.services.backup_service import EnhancedGitHubBackupService
+    import psutil # Import psutil here
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -95,24 +96,20 @@ class SpiritBot(commands.Bot):
         await self.load_all_cogs()
 
     def create_backup_settings(self):
-        """Create minimal settings object for backup service - FIXED VERSION."""
-        class DatabaseSettings:
-            def __init__(self, url: str):
-                self.url = url
+        """Create backup-compatible settings object."""
+        # Import Settings here to avoid circular imports
+        from src.core.config import Settings
 
-        class BackupSettings:
-            def __init__(self, db_url: str):
-                self.database = DatabaseSettings(db_url)
-                # Don't add any extra attributes that might cause validation errors
-
-        return BackupSettings(DATABASE_URL)
+        # Create a proper Settings instance
+        settings = Settings()
+        return settings
 
     async def load_all_cogs(self):
         """Load all bot cogs with enhanced error handling."""
         cogs_to_load = [
             'src.cogs.admin',
             'src.cogs.economy',
-            'src.cogs.gambling', 
+            'src.cogs.gambling',
             'src.cogs.leaderboard',
             'src.cogs.shop',
             'src.cogs.utility',

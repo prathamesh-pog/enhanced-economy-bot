@@ -1,4 +1,3 @@
-
 """Complete Enhanced Metrics service with Discord rate limit compliance."""
 
 import asyncio
