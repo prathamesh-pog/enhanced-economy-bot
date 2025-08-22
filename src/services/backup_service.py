@@ -430,7 +430,7 @@ class EnhancedGitHubBackupService:
             try:
                 engine = create_async_engine(self.settings.database.url)
                 async with engine.begin() as conn:
-                    await conn.execute(text(f"VACUUM INTO '{backup_path}'"))
+                    await conn.execute(text("VACUUM INTO :backup_path"), {"backup_path": str(backup_path)})
                 await engine.dispose()
                 self.logger.info("✅ Used VACUUM INTO method")
 
@@ -656,7 +656,7 @@ class EnhancedGitHubBackupService:
             engine = create_async_engine(self.settings.database.url)
             async with engine.begin() as conn:
                 await conn.execute(text("PRAGMA synchronous = OFF"))
-                await conn.execute(text(f"VACUUM INTO '{backup_path}'"))
+                await conn.execute(text("VACUUM INTO :backup_path"), {"backup_path": str(backup_path)})
             await engine.dispose()
 
             if not backup_path.exists() or backup_path.stat().st_size == 0:

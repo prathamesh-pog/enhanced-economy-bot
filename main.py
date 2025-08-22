@@ -59,6 +59,31 @@ if TYPE_CHECKING or GITHUB_CONFIGURED:
     from src.services.backup_service import EnhancedGitHubBackupService as BackupServiceReal
     BackupService = BackupServiceReal  # type: ignore[assignment]
 
+# ADD this function:
+def validate_critical_config():
+    """Validate critical configuration before startup."""
+    errors = []
+    warnings = []
+
+    # Check bot token
+    if not os.getenv('DISCORD_BOT_TOKEN') or os.getenv('DISCORD_BOT_TOKEN') == 'YOUR_BOT_TOKEN_HERE':
+        errors.append("DISCORD_BOT_TOKEN not set or invalid")
+
+    # Check database URL
+    db_url = os.getenv('DATABASE_URL')
+    if db_url and not (db_url.startswith('sqlite') or db_url.startswith('postgresql')):
+        warnings.append("Database URL format may be invalid")
+
+    # Check role configuration
+    role_errors = settings.roles.validate_all_roles()
+    warnings.extend(role_errors)
+
+    # Check GitHub backup
+    if not (os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO')):
+        warnings.append("GitHub backup not configured - local backups only")
+
+    return errors, warnings
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,

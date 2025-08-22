@@ -4,7 +4,7 @@ import asyncio
 import time
 from collections import defaultdict, deque
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional, NamedTuple
+from typing import Dict, Any, Optional, NamedTuple, Tuple
 import logging
 import psutil
 
@@ -247,7 +247,7 @@ class EnhancedMetricsService:
         return float(recent_calls)
 
     def can_make_request(self,
-                         route: Optional[str] = None) -> tuple[bool, str]:
+                         route: Optional[str] = None) -> Tuple[bool, str]:
         """Check if it's safe to make an API request."""
         now = time.time()
 

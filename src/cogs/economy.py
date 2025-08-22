@@ -40,16 +40,17 @@ class EconomyCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
-        user = await self.db.get_user(ctx.author.id)
-
-        # FIXED: Handle None user
-        if user is None:
-            # Create new user if not found
-            user = await self.db.create_user(ctx.author.id, ctx.guild.id)
+        try:
+            user = await self.db.get_user(ctx.author.id)
             if user is None:
-                await ctx.send(
-                    "❌ Failed to initialize user data. Please try again.")
-                return
+                user = await self.db.create_user(ctx.author.id, ctx.guild.id)
+                if user is None:
+                    await ctx.send("❌ Failed to initialize user data. Please contact an administrator.")
+                    return
+        except Exception as e:
+            logger.error(f"Database error for user {ctx.author.id}: {e}")
+            await ctx.send("❌ Database error. Please try again later.")
+            return
 
         # FIXED: Check if user can claim daily (with proper null safety)
         if hasattr(user, 'can_claim_daily') and not user.can_claim_daily():

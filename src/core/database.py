@@ -111,6 +111,8 @@ class DatabaseManager:
             except Exception:
                 await session.rollback()
                 raise
+            finally:
+                await session.close()
 
     async def get_user(self, user_id: int) -> Optional[User]:
         """Get user by ID."""
@@ -314,16 +316,15 @@ class DatabaseManager:
         try:
             async with self.get_session() as session:
                 # Whitelist allowed fields to prevent SQL injection
-                allowed_fields = ['balance', 'spirit_points']
+                allowed_fields = {'balance': 'balance', 'spirit_points': 'spirit_points'}
                 if field not in allowed_fields:
-                    self.logger.warning(
-                        f"Invalid field '{field}' requested for leaderboard")
-                    return []
+                    raise ValueError(f"Invalid field: {field}")
 
+                safe_field = allowed_fields[field]
                 result = await session.execute(
-                    text(
-                        f'SELECT id, {field} FROM users ORDER BY {field} DESC LIMIT :limit'
-                    ), {'limit': limit})
+                    text(f'SELECT id, {safe_field} FROM users ORDER BY {safe_field} DESC LIMIT :limit'),
+                    {'limit': limit})
+                
                 rows = result.fetchall()
                 return [{
                     'user_id': str(row[0]),
@@ -347,20 +348,15 @@ class DatabaseManager:
         try:
             async with self.get_session() as session:
                 # Validate order_by to prevent SQL injection
-                valid_columns = ['wins', 'losses', 'games_played']
+                valid_columns = {'wins': 'wins', 'losses': 'losses', 'games_played': 'games_played'}
                 if order_by not in valid_columns:
-                    self.logger.warning(
-                        f"Invalid order_by field '{order_by}', defaulting to 'losses'."
-                    )
                     order_by = 'losses'
 
+                safe_column = valid_columns[order_by]
                 result = await session.execute(
-                    text(
-                        f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {order_by} DESC LIMIT :limit'
-                    ), {
-                        'month': month,
-                        'limit': limit
-                    })
+                    text(f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {safe_column} DESC LIMIT :limit'),
+                    {'month': month, 'limit': limit})
+                
                 rows = result.fetchall()
                 return [{
                     'user_id': str(row[0]),

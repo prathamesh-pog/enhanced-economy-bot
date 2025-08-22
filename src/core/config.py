@@ -1,7 +1,7 @@
 """Enhanced configuration management using Pydantic v2 for type safety."""
 
 import os
-from typing import Optional, List, Dict
+from typing import Optional, List, Dict, Any
 from pydantic import BaseModel, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -19,9 +19,6 @@ class BotConfig(BaseModel):
     token: str = ""
     command_prefix: str = "!"
     owner_ids: List[int] = []
-
-    # Allow extra fields for backward compatibility
-    model_config = {"extra": "allow"}
 
     @field_validator('token', mode='before')
     @classmethod
@@ -64,12 +61,7 @@ class RoleConfig(BaseModel):
     owner: int = 0
     temp_admin: int = 0
 
-    @field_validator('admin',
-                     'hmw',
-                     'booster',
-                     'owner',
-                     'temp_admin',
-                     mode='before')
+    @field_validator('admin', 'hmw', 'booster', 'owner', 'temp_admin', mode='before')
     @classmethod
     def validate_role_id(cls, v, info):
         """Validate role IDs from environment variables."""
@@ -91,8 +83,7 @@ class RoleConfig(BaseModel):
                 try:
                     return int(env_value)
                 except ValueError:
-                    raise ValueError(
-                        f"Invalid role ID for {field_name}: {env_value}")
+                    raise ValueError(f"Invalid role ID for {field_name}: {env_value}")
             else:
                 # Only raise error for critical roles
                 if field_name in ['admin', 'owner']:
@@ -105,12 +96,28 @@ class RoleConfig(BaseModel):
         """Get role ID by name with validation."""
         if not hasattr(self, role_name):
             raise ValueError(f"Unknown role: {role_name}")
-
         role_id = getattr(self, role_name)
         if role_id == 0:
             raise ValueError(f"Role {role_name} not configured")
-
         return role_id
+
+    def validate_all_roles(self) -> List[str]:
+        """Validate all role configurations and return missing ones."""
+        missing_roles = []
+        required_roles = ['admin', 'owner']  # Critical roles
+        optional_roles = ['hmw', 'booster', 'temp_admin']
+
+        for role in required_roles:
+            try:
+                self.get_role_id(role)
+            except ValueError:
+                missing_roles.append(f"Required role '{role}' not configured")
+
+        for role in optional_roles:
+            if getattr(self, role, 0) == 0:
+                missing_roles.append(f"Optional role '{role}' not configured")
+
+        return missing_roles
 
 
 class SecurityConfig(BaseModel):
@@ -130,9 +137,7 @@ class SecurityConfig(BaseModel):
                 # Generate a warning but allow startup
                 import secrets
                 generated_secret = secrets.token_urlsafe(32)
-                print(
-                    f"⚠️  WARNING: No API_SECRET set. Generated temporary secret: {generated_secret}"
-                )
+                print(f"⚠️ WARNING: No API_SECRET set. Generated temporary secret: {generated_secret}")
                 return generated_secret
             return env_secret
         return v
@@ -169,11 +174,13 @@ class BackupConfig(BaseModel):
 
 class Settings(BaseSettings):
     """Main settings container with enhanced configuration."""
-
-    model_config = SettingsConfigDict(env_file=".env",
-                                      env_file_encoding="utf-8",
-                                      env_nested_delimiter="__",
-                                      case_sensitive=False)
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        env_nested_delimiter="__",
+        case_sensitive=False,
+        extra="ignore"  # This is the KEY FIX - ignore extra fields
+    )
 
     # Core configurations
     bot: BotConfig = BotConfig()
@@ -191,6 +198,83 @@ class Settings(BaseSettings):
     environment: str = "production"
     debug: bool = False
 
+    def __init__(self, **data):
+        # Handle flat environment variables and map them to nested structure
+        env_data = {}
+
+        # Bot configuration from environment
+        if os.getenv('DISCORD_BOT_TOKEN'):
+            env_data['bot'] = {'token': os.getenv('DISCORD_BOT_TOKEN')}
+
+        # Role configuration from environment
+        role_data = {}
+        for role_name, env_var in [
+            ('admin', 'ADMIN_ROLE_ID'),
+            ('hmw', 'HMW_ROLE_ID'), 
+            ('booster', 'BOOSTER_ROLE_ID'),
+            ('owner', 'OWNER_ROLE_ID'),
+            ('temp_admin', 'TEMP_ADMIN_ROLE_ID')
+        ]:
+            if os.getenv(env_var):
+                try:
+                    role_data[role_name] = int(os.getenv(env_var))
+                except ValueError:
+                    print(f"⚠️ Invalid {env_var}: {os.getenv(env_var)}")
+
+        if role_data:
+            env_data['roles'] = role_data
+
+        # Security configuration from environment
+        security_data = {}
+        if os.getenv('API_SECRET'):
+            security_data['api_secret'] = os.getenv('API_SECRET')
+        if os.getenv('FLASK_HOST'):
+            security_data['flask_host'] = os.getenv('FLASK_HOST')
+        if os.getenv('FLASK_PORT'):
+            try:
+                security_data['flask_port'] = int(os.getenv('FLASK_PORT'))
+            except ValueError:
+                pass
+        if os.getenv('RATE_LIMIT_REQUESTS'):
+            try:
+                security_data['rate_limit_requests'] = int(os.getenv('RATE_LIMIT_REQUESTS'))
+            except ValueError:
+                pass
+        if os.getenv('RATE_LIMIT_WINDOW'):
+            try:
+                security_data['rate_limit_window'] = int(os.getenv('RATE_LIMIT_WINDOW'))
+            except ValueError:
+                pass
+
+        if security_data:
+            env_data['security'] = security_data
+
+        # Backup configuration from environment
+        backup_data = {}
+        if os.getenv('GITHUB_TOKEN'):
+            backup_data['github_token'] = os.getenv('GITHUB_TOKEN')
+        if os.getenv('GITHUB_BACKUP_REPO'):
+            backup_data['github_repo'] = os.getenv('GITHUB_BACKUP_REPO')
+        if os.getenv('MAX_LOCAL_BACKUPS'):
+            try:
+                backup_data['max_local_backups'] = int(os.getenv('MAX_LOCAL_BACKUPS'))
+            except ValueError:
+                pass
+        if os.getenv('EMERGENCY_BACKUP_ENABLED'):
+            backup_data['emergency_backup_enabled'] = os.getenv('EMERGENCY_BACKUP_ENABLED').lower() == 'true'
+
+        if backup_data:
+            env_data['backup'] = backup_data
+
+        # Database configuration
+        if os.getenv('DATABASE_URL'):
+            env_data['database'] = {'url': os.getenv('DATABASE_URL')}
+
+        # Merge with provided data
+        env_data.update(data)
+
+        super().__init__(**env_data)
+
     def validate_configuration(self) -> List[str]:
         """Validate complete configuration and return warnings."""
         warnings = []
@@ -203,20 +287,15 @@ class Settings(BaseSettings):
             warnings.append(f"Role configuration: {e}")
 
         # Check security configuration
-        if self.security.api_secret == "" or len(
-                self.security.api_secret) < 16:
-            warnings.append(
-                "API secret is not set or too short (minimum 16 characters)")
+        if self.security.api_secret == "" or len(self.security.api_secret) < 16:
+            warnings.append("API secret is not set or too short (minimum 16 characters)")
 
         # Check backup configuration
         if not self.backup.is_github_configured:
-            warnings.append(
-                "GitHub backup not configured (GITHUB_TOKEN and GITHUB_BACKUP_REPO required)"
-            )
+            warnings.append("GitHub backup not configured (GITHUB_TOKEN and GITHUB_BACKUP_REPO required)")
 
         # Check database configuration
-        if "sqlite" not in self.database.url.lower(
-        ) and not self.database.url.startswith("postgresql"):
+        if "sqlite" not in self.database.url.lower() and not self.database.url.startswith("postgresql"):
             warnings.append("Database URL might be invalid")
 
         return warnings

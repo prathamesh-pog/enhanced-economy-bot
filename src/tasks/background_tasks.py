@@ -16,18 +16,24 @@ class BackgroundTasks:
         self.db = bot.db
         self.task_failures = {}
 
+    # REPLACE the _safe_get_task_name method:
     def _safe_get_task_name(self, task) -> str:
         """Safely get task name with multiple fallbacks."""
         try:
-            task_obj = task.get_task()
-            if task_obj and hasattr(task_obj, 'get_name'):
-                return task_obj.get_name()
+            # Try to get the actual function name
+            if hasattr(task, 'callback') and hasattr(task.callback, '__name__'):
+                return task.callback.__name__
+            elif hasattr(task, '__name__'):
+                return task.__name__
+            elif hasattr(task, 'get_task'):
+                task_obj = task.get_task()
+                if task_obj and hasattr(task_obj, 'get_name'):
+                    return task_obj.get_name()
+                return 'background_task'
             else:
-                # Fallback: Use the function name from the task
-                return getattr(task, '__name__', 'unknown_task')
+                return 'unknown_task'
         except (AttributeError, TypeError):
-            # Final fallback: Use string representation or function name
-            return getattr(task, '__name__', 'unknown_task')
+            return 'unknown_task'
 
     def start_all_tasks(self):
         """Start all background tasks with proper initialization."""
