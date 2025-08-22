@@ -35,8 +35,8 @@ class ShopCog(commands.Cog):
             desc = details['desc']
             emoji = details['emoji']
 
-            shop_display += "{} **{}. {}** {}\n```💰 Price: {:,} SS\n📜 {}}```\n".format(
-                emoji, index, item_name, emoji, price, desc
+            shop_display += "{} **{}. {}** {}\n```💰 Price: {:,} SS\n📜 {}```\n".format(
+                emoji, index, item_name, emoji, price, desc.replace('{', '{{').replace('}', '}}')
             )
 
         embed.add_field(

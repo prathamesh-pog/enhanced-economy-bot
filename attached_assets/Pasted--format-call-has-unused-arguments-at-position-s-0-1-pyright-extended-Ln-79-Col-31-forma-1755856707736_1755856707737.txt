@@ -1,0 +1,66 @@
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 79, Col 31
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 167, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 173, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 184, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 193, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 200, Col 23
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 245, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 251, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 257, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 280, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 336, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 342, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 365, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 371, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 427, Col 19
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 433, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 456, Col 19
+`.format` call has unused arguments at position(s): 0
+(pyright-extended)
+Ln 462, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 524, Col 23
+`.format` call has unused arguments at position(s): 0, 1
+(pyright-extended)
+Ln 560, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2
+(pyright-extended)
+Ln 566, Col 19
+`.format` call has unused arguments at position(s): 0, 1, 2, 3, 4
+(pyright-extended)
+Ln 575, Col
