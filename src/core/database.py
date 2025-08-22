@@ -132,7 +132,6 @@ class DatabaseManager:
             async with self.get_session() as session:
                 user = User(
                     id=user_id,
-                    guild_id=guild_id,
                     balance=1000,  # Starting balance
                     spirit_points=100,  # Starting SP
                     daily_streak=0,
@@ -146,7 +145,6 @@ class DatabaseManager:
             self.logger.error(f"❌ Error creating user {user_id}: {e}")
             # Return a default user if creation fails
             return User(id=user_id,
-                        guild_id=guild_id,
                         balance=1000,
                         spirit_points=100,
                         daily_streak=0,
