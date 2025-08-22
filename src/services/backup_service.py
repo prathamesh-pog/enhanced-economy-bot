@@ -1,3 +1,4 @@
+
 """Enterprise-grade GitHub backup system with encryption, compression, and comprehensive monitoring."""
 
 import os
@@ -101,12 +102,13 @@ class EnhancedGitHubBackupService:
 
         # FIXED: Safe Windows-specific signal handling
         if platform.system() == "Windows":
-            if hasattr(signal, "SIGBREAK"):
-                try:
+            try:
+                # Check if SIGBREAK exists before using it
+                if hasattr(signal, "SIGBREAK"):
                     signal.signal(signal.SIGBREAK, shutdown_handler)
                     self.logger.debug("✅ Windows SIGBREAK handler registered")
-                except (AttributeError, OSError) as e:
-                    self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
+            except (AttributeError, OSError) as e:
+                self.logger.debug(f"⚠️ SIGBREAK registration failed: {e}")
 
     def _load_last_backup_time(self):
         """Load last backup time from persistent storage."""
@@ -580,8 +582,6 @@ class EnhancedGitHubBackupService:
 
         return False, "Max retries exceeded"
 
-    # CONTINUED: Rest of methods with same fixes applied...
-
     def get_next_backup_time(self) -> Tuple[datetime, timedelta]:
         """Calculate next backup time and remaining duration."""
         now = datetime.now(timezone.utc)
@@ -1048,6 +1048,3 @@ class EnhancedGitHubBackupService:
                 self.logger.info("🛑 Enhanced backup scheduler stopped with metrics saved")
         except Exception as e:
             self.logger.error(f"❌ Error stopping enhanced scheduler: {e}")
-
-
-    
