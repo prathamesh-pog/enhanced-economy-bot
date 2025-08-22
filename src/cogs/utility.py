@@ -1,4 +1,3 @@
-
 """Utility commands with EPIC flashy embeds and cosmic themes."""
 
 from datetime import datetime, timezone
@@ -18,7 +17,8 @@ class UtilityCog(commands.Cog):
     async def ping(self, ctx: commands.Context) -> None:
         """🏓 Test the cosmic connection speed! 🏓"""
         start_time = datetime.now(timezone.utc)
-        message = await ctx.send("🏓 **Sending cosmic ping through the void...**")
+        message = await ctx.send(
+            "🏓 **Sending cosmic ping through the void...**")
         end_time = datetime.now(timezone.utc)
 
         api_latency = (end_time - start_time).total_seconds() * 1000
@@ -44,45 +44,44 @@ class UtilityCog(commands.Cog):
         embed = discord.Embed(
             title="🏓⚡ **COSMIC CONNECTION ANALYSIS** ⚡🏓",
             description="```The cosmic network pulses with digital energy!```",
-            color=color
-        )
+            color=color)
 
-        embed.add_field(
-            name="📡 **WEBSOCKET PORTAL**", 
-            value="```{:.2f}ms```".format(websocket_latency), 
-            inline=True
-        )
+        embed.add_field(name="📡 **WEBSOCKET PORTAL**",
+                        value="```{:.2f}ms```".format(websocket_latency),
+                        inline=True)
 
-        embed.add_field(
-            name="🔄 **API GATEWAY**", 
-            value="```{:.2f}ms```".format(api_latency), 
-            inline=True
-        )
+        embed.add_field(name="🔄 **API GATEWAY**",
+                        value="```{:.2f}ms```".format(api_latency),
+                        inline=True)
 
-        embed.add_field(
-            name="📊 **PERFORMANCE STATUS**", 
-            value="```{} {}\n{}```".format(status_emoji, status_text, cosmic_desc), 
-            inline=False
-        )
+        embed.add_field(name="📊 **PERFORMANCE STATUS**",
+                        value="```{} {}\n{}```".format(status_emoji,
+                                                       status_text,
+                                                       cosmic_desc),
+                        inline=False)
 
         embed.add_field(
             name="🌟 **COSMIC NETWORK STATS**",
-            value="```Portal Stability: ✅ Operational\nVoid Interference: Minimal\nReality Synchronization: Perfect```",
-            inline=False
-        )
+            value=
+            "```Portal Stability: ✅ Operational\nVoid Interference: Minimal\nReality Synchronization: Perfect```",
+            inline=False)
 
-        embed.set_footer(text="🏓 Cosmic ping complete • Reality connection verified! 🏓")
+        embed.set_footer(
+            text="🏓 Cosmic ping complete • Reality connection verified! 🏓")
         await message.edit(content=None, embed=embed)
 
     @commands.command(name='info')
     async def show_bot_info(self, ctx: commands.Context) -> None:
         """🤖 Behold the cosmic bot's legendary status! 🤖"""
         guild_count = len(self.bot.guilds)
-        user_count = sum(getattr(guild, 'member_count', 0) or 0 for guild in self.bot.guilds)
+        user_count = sum(
+            getattr(guild, 'member_count', 0) or 0
+            for guild in self.bot.guilds)
 
         # Calculate uptime
         if hasattr(self.bot, 'start_time'):
-            uptime_seconds = (datetime.now(timezone.utc) - self.bot.start_time).total_seconds()
+            uptime_seconds = (datetime.now(timezone.utc) -
+                              self.bot.start_time).total_seconds()
             uptime_hours = uptime_seconds / 3600
         else:
             uptime_hours = 0
@@ -106,43 +105,45 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="🤖✨ **SPIRIT BOT COSMIC STATUS REPORT** ✨🤖",
-            description="```Legendary digital entity operational and ascending!```",
-            color=0x4169E1
-        )
+            description=
+            "```Legendary digital entity operational and ascending!```",
+            color=0x4169E1)
 
         embed.add_field(
-            name="📊 **COSMIC DOMINION**", 
-            value="```Guilds: {} realms\nUsers: {:,} entities\nUptime: {:.1f} hours```".format(guild_count, user_count, uptime_hours), 
-            inline=True
-        )
+            name="📊 **COSMIC DOMINION**",
+            value=
+            "```Guilds: {} realms\nUsers: {:,} entities\nUptime: {:.1f} hours```"
+            .format(guild_count, user_count, uptime_hours),
+            inline=True)
 
         embed.add_field(
-            name="⚡ **PERFORMANCE MATRIX**", 
-            value="```Latency: {:.2f}ms\nStatus: Optimal\nStability: Legendary```".format(self.bot.latency * 1000), 
-            inline=True
-        )
+            name="⚡ **PERFORMANCE MATRIX**",
+            value=
+            "```Latency: {:.2f}ms\nStatus: Optimal\nStability: Legendary```".
+            format(self.bot.latency * 1000),
+            inline=True)
 
         embed.add_field(
-            name="🔧 **COSMIC ARCHITECTURE**", 
-            value="```Python: discord.py\nFramework: Advanced Async\nPower Level: MAXIMUM```", 
-            inline=True
-        )
+            name="🔧 **COSMIC ARCHITECTURE**",
+            value=
+            "```Python: discord.py\nFramework: Advanced Async\nPower Level: MAXIMUM```",
+            inline=True)
 
-        embed.add_field(
-            name="👑 **LEGENDARY STATUS**",
-            value="```{}\n{}```".format(bot_tier, tier_desc),
-            inline=False
-        )
+        embed.add_field(name="👑 **LEGENDARY STATUS**",
+                        value="```{}\n{}```".format(bot_tier, tier_desc),
+                        inline=False)
 
         embed.add_field(
             name="🔮 **CORE CAPABILITIES**",
-            value="```• Epic Economy System\n• Legendary Gambling\n• Cosmic Marketplace\n• Reality Administration\n• Temporal Management```",
-            inline=False
-        )
+            value=
+            "```• Epic Economy System\n• Legendary Gambling\n• Cosmic Marketplace\n• Reality Administration\n• Temporal Management```",
+            inline=False)
 
         if self.bot.user:
             embed.set_thumbnail(url=self.bot.user.display_avatar.url)
-            embed.set_footer(text="🤖 Bot ID: {} • Cosmic Entity Classification: LEGENDARY 🤖".format(self.bot.user.id))
+            embed.set_footer(
+                text="🤖 Bot ID: {} • Cosmic Entity Classification: LEGENDARY 🤖"
+                .format(self.bot.user.id))
 
         await ctx.send(embed=embed)
 
@@ -150,7 +151,8 @@ class UtilityCog(commands.Cog):
     async def uptime(self, ctx: commands.Context) -> None:
         """⏰ Witness the eternal cosmic runtime! ⏰"""
         if hasattr(self.bot, 'start_time'):
-            uptime_seconds = (datetime.now(timezone.utc) - self.bot.start_time).total_seconds()
+            uptime_seconds = (datetime.now(timezone.utc) -
+                              self.bot.start_time).total_seconds()
             uptime_hours = uptime_seconds / 3600
         else:
             uptime_hours = 0
@@ -175,35 +177,36 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="⏰🌟 **COSMIC RUNTIME ANALYSIS** 🌟⏰",
-            description="```The eternal digital consciousness persists through time!```",
-            color=0x32CD32
-        )
+            description=
+            "```The eternal digital consciousness persists through time!```",
+            color=0x32CD32)
 
-        embed.add_field(
-            name="📊 **TEMPORAL MEASUREMENT**",
-            value="```{} days, {} hours, {} minutes```".format(days, hours, minutes),
-            inline=True
-        )
+        embed.add_field(name="📊 **TEMPORAL MEASUREMENT**",
+                        value="```{} days, {} hours, {} minutes```".format(
+                            days, hours, minutes),
+                        inline=True)
 
         embed.add_field(
             name="🔋 **SYSTEM VITALITY**",
-            value="```Power Level: 100%\nStability: Absolute\nEndurance: Legendary```",
-            inline=True
-        )
+            value=
+            "```Power Level: 100%\nStability: Absolute\nEndurance: Legendary```",
+            inline=True)
 
-        embed.add_field(
-            name="🌟 **ENDURANCE CLASSIFICATION**",
-            value="```{}\n{}```".format(uptime_status, status_desc),
-            inline=False
-        )
+        embed.add_field(name="🌟 **ENDURANCE CLASSIFICATION**",
+                        value="```{}\n{}```".format(uptime_status,
+                                                    status_desc),
+                        inline=False)
 
         embed.add_field(
             name="🔮 **COSMIC ACHIEVEMENTS**",
-            value="```• Survived digital void storms\n• Maintained perfect consciousness\n• Transcended temporal boundaries\n• Achieved legendary stability```",
-            inline=False
-        )
+            value=
+            "```• Survived digital void storms\n• Maintained perfect consciousness\n• Transcended temporal boundaries\n• Achieved legendary stability```",
+            inline=False)
 
-        embed.set_footer(text="🚀 Running since genesis • Eternal guardian of the digital realm! 🚀")
+        embed.set_footer(
+            text=
+            "🚀 Running since genesis • Eternal guardian of the digital realm! 🚀"
+        )
         await ctx.send(embed=embed)
 
     @commands.command(name='nextconvert')
@@ -214,9 +217,20 @@ class UtilityCog(commands.Cog):
 
         # Calculate next conversion
         if now.month == 12:
-            next_month = now.replace(year=now.year + 1, month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+            next_month = now.replace(year=now.year + 1,
+                                     month=1,
+                                     day=1,
+                                     hour=0,
+                                     minute=0,
+                                     second=0,
+                                     microsecond=0)
         else:
-            next_month = now.replace(month=now.month + 1, day=1, hour=0, minute=0, second=0, microsecond=0)
+            next_month = now.replace(month=now.month + 1,
+                                     day=1,
+                                     hour=0,
+                                     minute=0,
+                                     second=0,
+                                     microsecond=0)
 
         time_diff = next_month - now
         days = time_diff.days
@@ -225,39 +239,43 @@ class UtilityCog(commands.Cog):
 
         embed = discord.Embed(
             title="🗓️✨ **COSMIC CONVERSION PROPHECY** ✨🗓️",
-            description="```The cosmic calendar reveals the next transmutation ritual!```",
-            color=0x4169E1
-        )
+            description=
+            "```The cosmic calendar reveals the next transmutation ritual!```",
+            color=0x4169E1)
 
-        embed.add_field(
-            name="📅 **PROPHESIED CONVERSION DATE**",
-            value="```{}```".format(next_month.strftime('%B 1, %Y')),
-            inline=False
-        )
+        embed.add_field(name="📅 **PROPHESIED CONVERSION DATE**",
+                        value="```{}```".format(
+                            next_month.strftime('%B 1, %Y')),
+                        inline=False)
 
-        embed.add_field(
-            name="⏳ **COUNTDOWN TO TRANSCENDENCE**",
-            value="```{} days, {} hours, {} minutes```".format(days, hours, minutes),
-            inline=True
-        )
+        embed.add_field(name="⏳ **COUNTDOWN TO TRANSCENDENCE**",
+                        value="```{} days, {} hours, {} minutes```".format(
+                            days, hours, minutes),
+                        inline=True)
 
         embed.add_field(
             name="⚗️ **CONVERSION RITUAL DETAILS**",
-            value="```• All SP above 100 converts to SS\n• 1:1 conversion ratio\n• Automatic monthly process\n• Preserves 100 SP base```",
-            inline=False
-        )
+            value=
+            "```• All SP above 100 converts to SS\n• 1:1 conversion ratio\n• Automatic monthly process\n• Preserves 100 SP base```",
+            inline=False)
 
         embed.add_field(
             name="🔮 **COSMIC CONVERSION WISDOM**",
-            value="```Accumulate Spirit Points beyond 100 to maximize monthly rewards!\nThe cosmic forces reward patience and dedication!```",
-            inline=False
-        )
+            value=
+            "```Accumulate Spirit Points beyond 100 to maximize monthly rewards!\nThe cosmic forces reward patience and dedication!```",
+            inline=False)
 
-        embed.set_footer(text="💫 The cosmic conversion cycle is eternal • The universe provides! 💫")
+        embed.set_footer(
+            text=
+            "💫 The cosmic conversion cycle is eternal • The universe provides! 💫"
+        )
         await ctx.send(embed=embed)
 
     @commands.command(name='help')
-    async def help_command(self, ctx: commands.Context, *, command: Optional[str] = None) -> None:
+    async def help_command(self,
+                           ctx: commands.Context,
+                           *,
+                           command: Optional[str] = None) -> None:
         """📖 Access the legendary cosmic knowledge archive! 📖"""
         if command:
             # Show help for specific command
@@ -265,108 +283,105 @@ class UtilityCog(commands.Cog):
             if cmd:
                 embed = discord.Embed(
                     title="🔍✨ **COSMIC COMMAND ANALYSIS** ✨🔍",
-                    description="```Analyzing the essence of: {}```".format(cmd.name),
-                    color=0x4169E1
-                )
+                    description="```Analyzing the essence of: {}```".format(
+                        cmd.name),
+                    color=0x4169E1)
 
-                embed.add_field(
-                    name="📋 **COMMAND ESSENCE**",
-                    value="```{}```".format(cmd.help or 'Ancient cosmic knowledge'),
-                    inline=False
-                )
+                embed.add_field(name="📋 **COMMAND ESSENCE**",
+                                value="```{}```".format(
+                                    cmd.help or 'Ancient cosmic knowledge'),
+                                inline=False)
 
                 if cmd.aliases:
-                    embed.add_field(
-                        name="🔄 **MYSTICAL ALIASES**",
-                        value="```{}```".format(', '.join(cmd.aliases)),
-                        inline=True
-                    )
+                    embed.add_field(name="🔄 **MYSTICAL ALIASES**",
+                                    value="```{}```".format(', '.join(
+                                        cmd.aliases)),
+                                    inline=True)
 
                 if hasattr(cmd, 'signature') and cmd.signature:
-                    embed.add_field(
-                        name="📝 **COSMIC USAGE RITUAL**",
-                        value="```!{} {}```".format(cmd.name, cmd.signature),
-                        inline=True
-                    )
+                    embed.add_field(name="📝 **COSMIC USAGE RITUAL**",
+                                    value="```!{} {}```".format(
+                                        cmd.name, cmd.signature),
+                                    inline=True)
 
-                embed.set_footer(text="🔮 Master this command to bend reality to your will! 🔮")
+                embed.set_footer(
+                    text="🔮 Master this command to bend reality to your will! 🔮"
+                )
             else:
                 embed = discord.Embed(
                     title="❌🌑 **COMMAND LOST IN THE VOID** 🌑❌",
-                    description="```The command '{}' does not exist in the cosmic realm!```".format(command),
-                    color=0xFF0000
-                )
+                    description=
+                    "```The command '{}' does not exist in the cosmic realm!```"
+                    .format(command),
+                    color=0xFF0000)
 
                 embed.add_field(
                     name="🔮 **VOID GUIDANCE**",
-                    value="```Use !help to see all available cosmic powers, or check your spelling!```",
-                    inline=False
-                )
+                    value=
+                    "```Use !help to see all available cosmic powers, or check your spelling!```",
+                    inline=False)
 
-                embed.set_footer(text="💀 The void whispers of non-existence • Seek valid cosmic powers! 💀")
+                embed.set_footer(
+                    text=
+                    "💀 The void whispers of non-existence • Seek valid cosmic powers! 💀"
+                )
         else:
             # Show general help
             embed = discord.Embed(
                 title="📖🌟 **LEGENDARY SPIRIT BOT COSMIC GRIMOIRE** 🌟📖",
-                description="```Master these legendary commands to reshape digital reality!```",
-                color=0x4169E1
-            )
+                description=
+                "```Master these legendary commands to reshape digital reality!```",
+                color=0x4169E1)
 
-            embed.add_field(
-                name="💰 **WEALTH & PROSPERITY MAGIC**",
-                value="```!bal, !daily, !give, !richest```",
-                inline=True
-            )
+            embed.add_field(name="💰 **WEALTH & PROSPERITY MAGIC**",
+                            value="```!bal, !daily, !give, !richest```",
+                            inline=True)
 
-            embed.add_field(
-                name="🎮 **FATE & FORTUNE RITUALS**",
-                value="```!gamble, !roulette, !slots, !lucky```",
-                inline=True
-            )
+            embed.add_field(name="🎮 **FATE & FORTUNE RITUALS**",
+                            value="```!gamble, !roulette, !slots, !lucky```",
+                            inline=True)
 
-            embed.add_field(
-                name="🛒 **COSMIC MARKETPLACE**",
-                value="```!shop, !buy, !usename```",
-                inline=True
-            )
+            embed.add_field(name="🛒 **COSMIC MARKETPLACE**",
+                            value="```!shop, !buy, !usename```",
+                            inline=True)
 
-            embed.add_field(
-                name="🔧 **DIVINE ADMINISTRATION**",
-                value="```!backup, !restore, !forceconvert```",
-                inline=True
-            )
+            embed.add_field(name="🔧 **DIVINE ADMINISTRATION**",
+                            value="```!backup, !restore, !forceconvert```",
+                            inline=True)
 
-            embed.add_field(
-                name="🛠️ **COSMIC UTILITIES**",
-                value="```!ping, !info, !uptime, !help```",
-                inline=True
-            )
+            embed.add_field(name="🛠️ **COSMIC UTILITIES**",
+                            value="```!ping, !info, !uptime, !help```",
+                            inline=True)
 
             embed.add_field(
                 name="❓ **SEEK DEEPER KNOWLEDGE?**",
-                value="```Use !help <command> for detailed cosmic analysis of any specific power!```",
-                inline=False
-            )
+                value=
+                "```Use !help <command> for detailed cosmic analysis of any specific power!```",
+                inline=False)
 
             embed.add_field(
                 name="🔮 **COSMIC WISDOM ARCHIVE**",
-                value="```• Economy commands grant cosmic wealth\n• Gambling bends fate itself\n• Shop items grant legendary abilities\n• Admin commands reshape reality```",
-                inline=False
+                value=
+                "```• Economy commands grant cosmic wealth\n• Gambling bends fate itself\n• Shop items grant legendary abilities\n• Admin commands reshape reality```",
+                inline=False)
+
+            embed.set_footer(
+                text=
+                "📖 The cosmic grimoire reveals all • Master these powers to reshape reality! 📖"
             )
 
-            embed.set_footer(text="📖 The cosmic grimoire reveals all • Master these powers to reshape reality! 📖")
-
         await ctx.send(embed=embed)
+
     @commands.command(name='backupstatus')
     @commands.cooldown(1, 30, commands.BucketType.guild)
     async def backup_status(self, ctx: commands.Context) -> None:
         """📊 Monitor the enhanced backup system status! 📊"""
-        if not hasattr(self.bot, 'backup_service') or not self.bot.backup_service:
+        if not hasattr(self.bot,
+                       'backup_service') or not self.bot.backup_service:
             embed = discord.Embed(
                 title="❌ **BACKUP SERVICE OFFLINE**",
                 description="Enhanced backup service not initialized!",
-                color=0xFF0000
-            )
+                color=0xFF0000)
             await ctx.send(embed=embed)
             return
 
@@ -375,29 +390,31 @@ class UtilityCog(commands.Cog):
 
             embed = discord.Embed(
                 title="📊🛡️ **ENHANCED BACKUP SYSTEM STATUS** 🛡️📊",
-                description="Professional backup service with fixed scheduling!",
-                color=0x4169E1
-            )
+                description=
+                "Professional backup service with fixed scheduling!",
+                color=0x4169E1)
 
             # Scheduler status
             scheduler_emoji = "🟢" if status['scheduler_running'] else "🔴"
-            scheduler_status = "ACTIVE" if status['scheduler_running'] else "OFFLINE"
+            scheduler_status = "ACTIVE" if status[
+                'scheduler_running'] else "OFFLINE"
 
             embed.add_field(
                 name="⏰ **FIXED SCHEDULE SERVICE**",
-                value=f"Status: {scheduler_emoji} {scheduler_status}\nSchedule: 00:00, 06:00, 12:00, 18:00 UTC\nNext: {status['time_until_next']}",
-                inline=True
-            )
+                value=
+                f"Status: {scheduler_emoji} {scheduler_status}\nSchedule: 00:00, 06:00, 12:00, 18:00 UTC\nNext: {status['time_until_next']}",
+                inline=True)
 
             # GitHub configuration
             github_emoji = "✅" if status['github_configured'] else "❌"
-            github_status = "CONFIGURED" if status['github_configured'] else "NOT SET"
+            github_status = "CONFIGURED" if status[
+                'github_configured'] else "NOT SET"
 
             embed.add_field(
                 name="☁️ **GITHUB CLOUD STORAGE**",
-                value=f"Status: {github_emoji} {github_status}\nCloud Backups: {'Enabled' if status['github_configured'] else 'Disabled'}",
-                inline=True
-            )
+                value=
+                f"Status: {github_emoji} {github_status}\nCloud Backups: {'Enabled' if status['github_configured'] else 'Disabled'}",
+                inline=True)
 
             # Last backup info
             if status['last_backup']:
@@ -420,41 +437,44 @@ class UtilityCog(commands.Cog):
             embed.add_field(
                 name="💾 **LAST BACKUP COMPLETED**",
                 value=f"Date: {last_backup_str}\nTime: {time_since_str}",
-                inline=True
-            )
+                inline=True)
 
             # Emergency backup status
             emergency_emoji = "✅" if status['emergency_backup_enabled'] else "❌"
-            emergency_status = "ENABLED" if status['emergency_backup_enabled'] else "DISABLED"
+            emergency_status = "ENABLED" if status[
+                'emergency_backup_enabled'] else "DISABLED"
 
             embed.add_field(
                 name="🚨 **SHUTDOWN PROTECTION**",
-                value=f"Status: {emergency_emoji} {emergency_status}\nCooldown: {status['cooldown_hours']}h\nAuto-Trigger: On shutdown",
-                inline=True
-            )
+                value=
+                f"Status: {emergency_emoji} {emergency_status}\nCooldown: {status['cooldown_hours']}h\nAuto-Trigger: On shutdown",
+                inline=True)
 
             # Backup counts
             embed.add_field(
                 name="📈 **BACKUP STATISTICS**",
-                value=f"Local Backups: {status['local_backup_count']}\nEmergency Backups: {status['emergency_backup_count']}\nRetention: 20 local max",
-                inline=True
-            )
+                value=
+                f"Local Backups: {status['local_backup_count']}\nEmergency Backups: {status['emergency_backup_count']}\nRetention: 20 local max",
+                inline=True)
 
             embed.add_field(
                 name="🛡️ **PROTECTION FEATURES**",
-                value="• Fixed 6-hour backup schedule\n• Automatic shutdown detection\n• GitHub cloud redundancy\n• Emergency backup system\n• Persistent state tracking",
-                inline=False
-            )
+                value=
+                "• Fixed 6-hour backup schedule\n• Automatic shutdown detection\n• GitHub cloud redundancy\n• Emergency backup system\n• Persistent state tracking",
+                inline=False)
 
-            embed.set_footer(text="💫 Enhanced backup system • Your data transcends time and space! 💫")
+            embed.set_footer(
+                text=
+                "💫 Enhanced backup system • Your data transcends time and space! 💫"
+            )
             await ctx.send(embed=embed)
 
         except Exception as e:
             embed = discord.Embed(
                 title="❌ **BACKUP STATUS ERROR**",
-                description=f"Error retrieving enhanced backup status: {str(e)}",
-                color=0xFF0000
-            )
+                description=
+                f"Error retrieving enhanced backup status: {str(e)}",
+                color=0xFF0000)
             await ctx.send(embed=embed)
 
         @commands.command(name='services')
@@ -467,33 +487,41 @@ class UtilityCog(commands.Cog):
                 embed = discord.Embed(
                     title="🔧⚙️ **SERVICE STATUS DASHBOARD** ⚙️🔧",
                     description="Comprehensive bot service health report",
-                    color=0x4169E1
-                )
+                    color=0x4169E1)
 
                 # Core services
                 core_services = []
-                core_services.append(f"🗄️ Database: {'✅ Active' if status['database'] else '❌ Offline'}")
-                core_services.append(f"💾 Backup: {'✅ Active' if status['backup_service'] else '❌ Offline'}")
-                core_services.append(f"🔄 Tasks: {'✅ Running' if status['background_tasks'] else '❌ Stopped'}")
-                core_services.append(f"🌐 Web Server: {'✅ Online' if status['web_server'] else '❌ Offline'}")
-
-                embed.add_field(
-                    name="🛠️ **CORE SERVICES**",
-                    value="\n".join(core_services),
-                    inline=True
+                core_services.append(
+                    f"🗄️ Database: {'✅ Active' if status['database'] else '❌ Offline'}"
                 )
+                core_services.append(
+                    f"💾 Backup: {'✅ Active' if status['backup_service'] else '❌ Offline'}"
+                )
+                core_services.append(
+                    f"🔄 Tasks: {'✅ Running' if status['background_tasks'] else '❌ Stopped'}"
+                )
+                core_services.append(
+                    f"🌐 Web Server: {'✅ Online' if status['web_server'] else '❌ Offline'}"
+                )
+
+                embed.add_field(name="🛠️ **CORE SERVICES**",
+                                value="\n".join(core_services),
+                                inline=True)
 
                 # Optional services
                 optional_services = []
-                optional_services.append(f"📊 Metrics: {'✅ Active' if status['metrics_service'] else '⚠️ Disabled'}")
-                optional_services.append(f"🏥 Health: {'✅ Active' if status['health_service'] else '⚠️ Disabled'}")
-                optional_services.append(f"📦 Cogs: {status['cogs_loaded']} loaded")
-
-                embed.add_field(
-                    name="🔧 **OPTIONAL SERVICES**",
-                    value="\n".join(optional_services),
-                    inline=True
+                optional_services.append(
+                    f"📊 Metrics: {'✅ Active' if status['metrics_service'] else '⚠️ Disabled'}"
                 )
+                optional_services.append(
+                    f"🏥 Health: {'✅ Active' if status['health_service'] else '⚠️ Disabled'}"
+                )
+                optional_services.append(
+                    f"📦 Cogs: {status['cogs_loaded']} loaded")
+
+                embed.add_field(name="🔧 **OPTIONAL SERVICES**",
+                                value="\n".join(optional_services),
+                                inline=True)
 
                 # Service details
                 if status.get('backup_details'):
@@ -501,15 +529,18 @@ class UtilityCog(commands.Cog):
                     if 'error' not in backup_info:
                         embed.add_field(
                             name="💾 **BACKUP SERVICE DETAILS**",
-                            value=f"Scheduler: {'Running' if backup_info['scheduler_running'] else 'Stopped'}\nNext Backup: {backup_info['next_backup']}\nGitHub: {'Connected' if backup_info['github_configured'] else 'Not configured'}",
-                            inline=False
-                        )
+                            value=
+                            f"Scheduler: {'Running' if backup_info['scheduler_running'] else 'Stopped'}\nNext Backup: {backup_info['next_backup']}\nGitHub: {'Connected' if backup_info['github_configured'] else 'Not configured'}",
+                            inline=False)
 
-                embed.set_footer(text="🔧 All systems operational • Enterprise-grade reliability")
+                embed.set_footer(
+                    text=
+                    "🔧 All systems operational • Enterprise-grade reliability")
                 await ctx.send(embed=embed)
 
             except Exception as e:
                 await ctx.send(f"❌ Error retrieving service status: {str(e)}")
+
 
 async def setup(bot):
     """Setup function for the cog."""

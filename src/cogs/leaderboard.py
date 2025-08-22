@@ -23,10 +23,11 @@ class LeaderboardCog(commands.Cog):
         embed = discord.Embed(
             title="🏆✨ **LEGENDARY SPIRIT STONES HALL OF FAME** ✨🏆",
             description="```The most legendary cultivators in the realm!```",
-            color=0xFFD700
-        )
+            color=0xFFD700)
 
-        medal_emojis = ["🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"]
+        medal_emojis = [
+            "🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"
+        ]
 
         leaderboard_text = ""
         total_wealth = 0
@@ -46,30 +47,27 @@ class LeaderboardCog(commands.Cog):
             else:
                 title = "💫 **Elite Cultivator**"
 
-            leaderboard_text += "{} {} **{}** - `{:,}` SS\n".format(medal_emojis[i], title, username, balance)
+            leaderboard_text += "{} {} **{}** - `{:,}` SS\n".format(
+                medal_emojis[i], title, username, balance)
 
         if not leaderboard_text:
             leaderboard_text = "``````"
 
-        embed.add_field(
-            name="👑 **COSMIC HIERARCHY OF POWER**",
-            value=leaderboard_text,
-            inline=False
-        )
+        embed.add_field(name="👑 **COSMIC HIERARCHY OF POWER**",
+                        value=leaderboard_text,
+                        inline=False)
 
-        embed.add_field(
-            name="💰 **TOTAL REALM WEALTH**",
-            value="`{:,} SS`".format(total_wealth),
-            inline=True
-        )
+        embed.add_field(name="💰 **TOTAL REALM WEALTH**",
+                        value="`{:,} SS`".format(total_wealth),
+                        inline=True)
 
-        embed.add_field(
-            name="🎯 **ASCENSION CHALLENGE**",
-            value="`Rise through the cosmic ranks!`",
-            inline=True
-        )
+        embed.add_field(name="🎯 **ASCENSION CHALLENGE**",
+                        value="`Rise through the cosmic ranks!`",
+                        inline=True)
 
-        embed.set_footer(text="👑 Rankings updated in cosmic real-time • Your legend awaits! 👑")
+        embed.set_footer(
+            text=
+            "👑 Rankings updated in cosmic real-time • Your legend awaits! 👑")
         await ctx.send(embed=embed)
 
     @commands.command(name='lucky')
@@ -80,9 +78,9 @@ class LeaderboardCog(commands.Cog):
 
         embed = discord.Embed(
             title="🍀🔮 **COSMIC FORTUNE ORACLE** 🔮🍀",
-            description="```The cosmic energies reveal the most fortunate souls!```",
-            color=0x00FF7F
-        )
+            description=
+            "```The cosmic energies reveal the most fortunate souls!```",
+            color=0x00FF7F)
 
         medal_emojis = ["🌟", "⚡", "💫", "✨", "🔥", "💎", "🌙", "☄️", "🌈", "⭐"]
 
@@ -106,36 +104,33 @@ class LeaderboardCog(commands.Cog):
             else:
                 cosmic_title = "✨ **Energy Adept**"
 
-            energy_text += "{} {} **{}** - `{:,}` SP\n".format(medal_emojis[i], cosmic_title, username, spirit_points)
+            energy_text += "{} {} **{}** - `{:,}` SP\n".format(
+                medal_emojis[i], cosmic_title, username, spirit_points)
 
         if not energy_text:
             energy_text = "``````"
 
-        embed.add_field(
-            name="⚡ **COSMIC ENERGY MASTERS**",
-            value=energy_text,
-            inline=False
-        )
+        embed.add_field(name="⚡ **COSMIC ENERGY MASTERS**",
+                        value=energy_text,
+                        inline=False)
 
-        embed.add_field(
-            name="🌟 **TOTAL ENERGY NEXUS**",
-            value="`{:,} SP`".format(total_sp),
-            inline=True
-        )
+        embed.add_field(name="🌟 **TOTAL ENERGY NEXUS**",
+                        value="`{:,} SP`".format(total_sp),
+                        inline=True)
 
-        embed.add_field(
-            name="🔮 **ENERGY SUPREMACY**",
-            value="`{:,} SP`".format(highest_sp),
-            inline=True
-        )
+        embed.add_field(name="🔮 **ENERGY SUPREMACY**",
+                        value="`{:,} SP`".format(highest_sp),
+                        inline=True)
 
         embed.add_field(
             name="🍀 **ORACLE'S PROPHECY**",
             value="`The cosmic winds favor those who dare to dream!`",
-            inline=False
-        )
+            inline=False)
 
-        embed.set_footer(text="🔮 Fortune flows through cosmic channels • Embrace your spiritual destiny! 🔮")
+        embed.set_footer(
+            text=
+            "🔮 Fortune flows through cosmic channels • Embrace your spiritual destiny! 🔮"
+        )
         await ctx.send(embed=embed)
 
     @commands.command(name='unlucky')
@@ -143,13 +138,14 @@ class LeaderboardCog(commands.Cog):
     async def unlucky_players(self, ctx: commands.Context) -> None:
         """💸 The cosmic void claims its tributes! 💸"""
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
-        monthly_stats = await self.db.get_monthly_gambling_stats(current_month, 'losses', 10)
+        monthly_stats = await self.db.get_monthly_gambling_stats(
+            current_month, 'losses', 10)
 
         embed = discord.Embed(
             title="💸🌑 **VOID TRIBUTE COLLECTORS** 🌑💸",
-            description="```The darkness hungers and these souls have fed it well...```",
-            color=0x8B0000
-        )
+            description=
+            "```The darkness hungers and these souls have fed it well...```",
+            color=0x8B0000)
 
         medal_emojis = ["💀", "🌑", "💸", "⚫", "🕳️", "🌚", "⚰️", "🗿", "💔", "🔮"]
 
@@ -173,54 +169,58 @@ class LeaderboardCog(commands.Cog):
             else:
                 void_title = "⚫ **Void Servant**"
 
-            tribute_text += "{} {} **{}** - `{:,}` SP lost\n".format(medal_emojis[i], void_title, username, losses)
+            tribute_text += "{} {} **{}** - `{:,}` SP lost\n".format(
+                medal_emojis[i], void_title, username, losses)
 
         if not tribute_text:
             tribute_text = "``````"
 
-        embed.add_field(
-            name="💸 **THE VOID'S CHOSEN VESSELS**",
-            value=tribute_text,
-            inline=False
-        )
+        embed.add_field(name="💸 **THE VOID'S CHOSEN VESSELS**",
+                        value=tribute_text,
+                        inline=False)
 
-        embed.add_field(
-            name="🌑 **TOTAL VOID TRIBUTE**",
-            value="`{:,} SP`".format(total_lost),
-            inline=True
-        )
+        embed.add_field(name="🌑 **TOTAL VOID TRIBUTE**",
+                        value="`{:,} SP`".format(total_lost),
+                        inline=True)
 
-        embed.add_field(
-            name="💀 **SUPREME SACRIFICE**",
-            value="`{:,} SP`".format(highest_loss),
-            inline=True
-        )
+        embed.add_field(name="💀 **SUPREME SACRIFICE**",
+                        value="`{:,} SP`".format(highest_loss),
+                        inline=True)
 
-        embed.add_field(
-            name="⚖️ **COSMIC BALANCE**",
-            value="`The void consumes all`",
-            inline=True
-        )
+        embed.add_field(name="⚖️ **COSMIC BALANCE**",
+                        value="`The void consumes all`",
+                        inline=True)
 
-        embed.set_footer(text="💸 Every loss fuels the cosmic darkness • The void remembers all! 💸")
+        embed.set_footer(
+            text=
+            "💸 Every loss fuels the cosmic darkness • The void remembers all! 💸"
+        )
         await ctx.send(embed=embed)
 
     @commands.command(name='lose')
     @commands.cooldown(1, 5, commands.BucketType.user)
-    async def gambling_losses(self, ctx: commands.Context, member: Optional[discord.Member] = None) -> None:
+    async def gambling_losses(self,
+                              ctx: commands.Context,
+                              member: Optional[discord.Member] = None) -> None:
         """💸 Personal cosmic devastation analysis! 💸"""
         user = member or ctx.author
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
 
-        monthly_stats = await self.db.get_monthly_gambling_stats(current_month, 'losses', 100)
-        user_stats = next((s for s in monthly_stats if s['user_id'] == str(user.id)),
-                         {'wins': 0, 'losses': 0, 'games_played': 0})
+        monthly_stats = await self.db.get_monthly_gambling_stats(
+            current_month, 'losses', 100)
+        user_stats = next(
+            (s for s in monthly_stats if s['user_id'] == str(user.id)), {
+                'wins': 0,
+                'losses': 0,
+                'games_played': 0
+            })
 
         embed = discord.Embed(
-            title="💸🌌 **{}'S VOID TRIBUTE ANALYSIS** 🌌💸".format(user.display_name.upper()),
-            description="```Personal devastation report for {}```".format(current_month),
-            color=0xFF4500
-        )
+            title="💸🌌 **{}'S VOID TRIBUTE ANALYSIS** 🌌💸".format(
+                user.display_name.upper()),
+            description="```Personal devastation report for {}```".format(
+                current_month),
+            color=0xFF4500)
 
         # Calculate additional stats
         total_games = user_stats['games_played']
@@ -228,17 +228,13 @@ class LeaderboardCog(commands.Cog):
         total_losses = user_stats['losses']
         net_result = total_wins - total_losses
 
-        embed.add_field(
-            name="💀 **VOID TRIBUTES PAID**",
-            value="`{:,} SP`".format(total_losses),
-            inline=True
-        )
+        embed.add_field(name="💀 **VOID TRIBUTES PAID**",
+                        value="`{:,} SP`".format(total_losses),
+                        inline=True)
 
-        embed.add_field(
-            name="🏆 **COSMIC VICTORIES**",
-            value="`{:,} SP`".format(total_wins),
-            inline=True
-        )
+        embed.add_field(name="🏆 **COSMIC VICTORIES**",
+                        value="`{:,} SP`".format(total_wins),
+                        inline=True)
 
         # Net result with epic styling
         if net_result >= 0:
@@ -248,16 +244,15 @@ class LeaderboardCog(commands.Cog):
             net_status = "💀 **VOID'S TRIBUTE**"
             net_desc = "`-{:,} SP`".format(abs(net_result))
 
-        embed.add_field(
-            name="⚖️ **{}**".format(net_status),
-            value=net_desc,
-            inline=False
-        )
+        embed.add_field(name="⚖️ **{}**".format(net_status),
+                        value=net_desc,
+                        inline=False)
 
         # Epic risk assessment
         if total_games > 0:
             total_wagered = total_wins + total_losses
-            loss_rate = (total_losses / total_wagered * 100) if total_wagered > 0 else 0
+            loss_rate = (total_losses / total_wagered *
+                         100) if total_wagered > 0 else 0
 
             if loss_rate > 70:
                 risk_level = "🔴 **VOID'S CHOSEN SACRIFICE**"
@@ -275,26 +270,24 @@ class LeaderboardCog(commands.Cog):
             risk_level = "⚪ **UNTESTED SOUL**"
             risk_desc = "🔮 Your cosmic journey has yet to begin..."
 
-        embed.add_field(
-            name="📊 **COSMIC RISK ANALYSIS**",
-            value="```{}\n{}```".format(risk_level, risk_desc),
-            inline=False
-        )
+        embed.add_field(name="📊 **COSMIC RISK ANALYSIS**",
+                        value="```{}\n{}```".format(risk_level, risk_desc),
+                        inline=False)
 
-        embed.add_field(
-            name="🎮 **BATTLES FOUGHT**",
-            value="`{} games`".format(total_games),
-            inline=True
-        )
+        embed.add_field(name="🎮 **BATTLES FOUGHT**",
+                        value="`{} games`".format(total_games),
+                        inline=True)
 
         embed.add_field(
             name="🔮 **VOID'S WHISPER**",
-            value="`The cosmos remembers every wager... choose your path wisely!`",
-            inline=False
-        )
+            value=
+            "`The cosmos remembers every wager... choose your path wisely!`",
+            inline=False)
 
         embed.set_thumbnail(url=user.display_avatar.url)
-        embed.set_footer(text="💸 {} • The cosmic ledger never forgets • Gamble with wisdom! 💸".format(current_month))
+        embed.set_footer(
+            text="💸 {} • The cosmic ledger never forgets • Gamble with wisdom! 💸"
+            .format(current_month))
 
         await ctx.send(embed=embed)
 

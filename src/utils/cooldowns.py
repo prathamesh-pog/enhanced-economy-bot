@@ -9,7 +9,8 @@ class CooldownManager:
     """Manages command cooldowns."""
 
     def __init__(self):
-        self.cooldowns: Dict[str, Dict[str, float]] = defaultdict(lambda: defaultdict(float))
+        self.cooldowns: Dict[str, Dict[str, float]] = defaultdict(
+            lambda: defaultdict(float))
         self.cooldown_times = {
             'daily': 86400,  # 24 hours
             'coinflip': 60,  # 1 minute
@@ -18,7 +19,8 @@ class CooldownManager:
             'buy': 30,  # 30 seconds
         }
 
-    def check_cooldown(self, user_id: int, command_name: str) -> Tuple[bool, float]:
+    def check_cooldown(self, user_id: int,
+                       command_name: str) -> Tuple[bool, float]:
         """Check if user can use command."""
         if command_name not in self.cooldown_times:
             return True, 0

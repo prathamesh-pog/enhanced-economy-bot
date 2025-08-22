@@ -17,15 +17,27 @@ class User(Base):
     # SQLAlchemy 2.0 style with proper typing
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     balance: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    spirit_points: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
-    last_daily: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    daily_streak: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), onupdate=func.now(), nullable=False)
+    spirit_points: Mapped[int] = mapped_column(Integer,
+                                               default=100,
+                                               nullable=False)
+    last_daily: Mapped[Optional[datetime]] = mapped_column(DateTime,
+                                                           nullable=True)
+    daily_streak: Mapped[int] = mapped_column(Integer,
+                                              default=0,
+                                              nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime,
+                                                 default=func.now(),
+                                                 nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime,
+                                                 default=func.now(),
+                                                 onupdate=func.now(),
+                                                 nullable=False)
 
     # Relationships with proper typing
-    transactions: Mapped[List["Transaction"]] = relationship("Transaction", back_populates="user")
-    gambling_stats: Mapped[List["GamblingStats"]] = relationship("GamblingStats", back_populates="user")
+    transactions: Mapped[List["Transaction"]] = relationship(
+        "Transaction", back_populates="user")
+    gambling_stats: Mapped[List["GamblingStats"]] = relationship(
+        "GamblingStats", back_populates="user")
 
     def __repr__(self):
         return f"<User(id={self.id}, balance={self.balance})>"
@@ -80,13 +92,22 @@ class Transaction(Base):
     """Transaction history for audit trail."""
     __tablename__ = "transactions"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
+    id: Mapped[int] = mapped_column(Integer,
+                                    primary_key=True,
+                                    autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigInteger,
+                                         ForeignKey("users.id"),
+                                         nullable=False)
     transaction_type: Mapped[str] = mapped_column(String(50), nullable=False)
-    amount: Mapped[int] = mapped_column(Integer, nullable=False)  # Can be negative
-    currency: Mapped[str] = mapped_column(String(10), nullable=False)  # 'balance' or 'spirit_points'
-    description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
+    amount: Mapped[int] = mapped_column(Integer,
+                                        nullable=False)  # Can be negative
+    currency: Mapped[str] = mapped_column(
+        String(10), nullable=False)  # 'balance' or 'spirit_points'
+    description: Mapped[Optional[str]] = mapped_column(String(255),
+                                                       nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime,
+                                                 default=func.now(),
+                                                 nullable=False)
 
     # Relationships with proper typing
     user: Mapped["User"] = relationship("User", back_populates="transactions")
@@ -99,15 +120,23 @@ class GamblingStats(Base):
     """Monthly gambling statistics."""
     __tablename__ = "gambling_stats"
 
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    user_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id"), nullable=False)
-    month: Mapped[str] = mapped_column(String(7), nullable=False)  # Format: YYYY-MM
+    id: Mapped[int] = mapped_column(Integer,
+                                    primary_key=True,
+                                    autoincrement=True)
+    user_id: Mapped[int] = mapped_column(BigInteger,
+                                         ForeignKey("users.id"),
+                                         nullable=False)
+    month: Mapped[str] = mapped_column(String(7),
+                                       nullable=False)  # Format: YYYY-MM
     wins: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     losses: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
-    games_played: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    games_played: Mapped[int] = mapped_column(Integer,
+                                              default=0,
+                                              nullable=False)
 
     # Relationships with proper typing
-    user: Mapped["User"] = relationship("User", back_populates="gambling_stats")
+    user: Mapped["User"] = relationship("User",
+                                        back_populates="gambling_stats")
 
     def __repr__(self):
         return f"<GamblingStats(user_id={self.user_id}, month={self.month})>"
@@ -127,4 +156,3 @@ class GamblingStats(Base):
         # Calculate win rate: wins / total games * 100
         wins_count = self.games_played - self.losses
         return (wins_count / self.games_played) * 100.0
-

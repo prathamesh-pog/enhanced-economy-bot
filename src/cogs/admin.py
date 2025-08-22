@@ -573,13 +573,15 @@ class AdminCog(commands.Cog):
             owner_role_id = settings.get_role_id('owner')
             if not any(role.id == owner_role_id for role in ctx.author.roles):
                 embed = discord.Embed(title="👑 **OWNER ACCESS REQUIRED** 👑",
-                                    description="``````",
-                                    color=0xFF0000)
+                                      description="``````",
+                                      color=0xFF0000)
                 await ctx.send(embed=embed)
                 return
         except ValueError as e:
             logger.error(f"Role configuration error: {e}")
-            await ctx.send("❌ Role configuration error. Contact administrator.", delete_after=10)
+            await ctx.send(
+                "❌ Role configuration error. Contact administrator.",
+                delete_after=10)
             return
 
         # Rest of your code remains the same...

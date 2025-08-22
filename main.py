@@ -20,10 +20,13 @@ from src.core.config import settings
 from typing import TYPE_CHECKING
 
 from dotenv import load_dotenv
+
 load_dotenv()
+
 
 # Dummy backup service for when GitHub is not configured
 class BackupService:
+
     def __init__(self, settings=None):
         pass
 
@@ -47,8 +50,10 @@ class BackupService:
             'emergency_backup_count': 0
         }
 
+
 # FIXED: Safer conditional import to resolve type incompatibility
-GITHUB_CONFIGURED = bool(os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO'))
+GITHUB_CONFIGURED = bool(
+    os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_BACKUP_REPO'))
 
 if TYPE_CHECKING or GITHUB_CONFIGURED:
     from src.services.backup_service import EnhancedGitHubBackupService as BackupServiceReal
@@ -61,8 +66,7 @@ logging.basicConfig(
     handlers=[
         logging.FileHandler('spirit_bot.log'),
         logging.StreamHandler(sys.stdout)
-    ]
-)
+    ])
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +78,7 @@ DATABASE_URL = os.getenv('DATABASE_URL', 'sqlite+aiosqlite:///spirit_bot.db')
 intents = discord.Intents.all()
 
 # Settings are imported from src.core.config
+
 
 def validate_startup_config():
     """Validate configuration before starting bot."""
@@ -90,13 +95,21 @@ def validate_startup_config():
     print(f"   • Environment: {settings.environment}")
     print(f"   • Debug mode: {settings.debug}")
     print(f"   • Database: {settings.database.url}")
-    print(f"   • GitHub backup: {'✅ Configured' if settings.backup.is_github_configured else '❌ Not configured'}")
-    print(f"   • Flask API: {settings.security.flask_host}:{settings.security.flask_port}")
-    print(f"   • Role configuration: {'✅ Valid' if not any('Role configuration' in w for w in warnings) else '❌ Issues found'}")
+    print(
+        f"   • GitHub backup: {'✅ Configured' if settings.backup.is_github_configured else '❌ Not configured'}"
+    )
+    print(
+        f"   • Flask API: {settings.security.flask_host}:{settings.security.flask_port}"
+    )
+    print(
+        f"   • Role configuration: {'✅ Valid' if not any('Role configuration' in w for w in warnings) else '❌ Issues found'}"
+    )
     print()
 
+
 # ADD this call at the beginning of main():
-        
+
+
 class SpiritBot(commands.Bot):
     """Enhanced Discord bot with enterprise features and scheduled backups."""
 
@@ -104,21 +117,30 @@ class SpiritBot(commands.Bot):
         super().__init__(*args, **kwargs)
         self.db = None
         self.background_tasks = None
-        self.backup_service: Union[BackupService, None] = None  # FIXED: Type annotation
+        self.backup_service: Union[BackupService,
+                                   None] = None  # FIXED: Type annotation
         self.flask_thread = None
         self.start_time = datetime.now(timezone.utc)
 
     async def get_service_status(self) -> Dict[str, Any]:
         """Get comprehensive service status for monitoring."""
         status = {
-            'database': bool(self.db),
-            'backup_service': bool(self.backup_service),
-            'background_tasks': bool(self.background_tasks),
-            'web_server': bool(getattr(self, 'flask_app', None)),
-            'metrics_service': bool(getattr(self, 'metrics_service', None)),
-            'health_service': bool(getattr(self, 'health_service', None)),
-            'cogs_loaded': len(self.cogs),
-            'initialization_time': getattr(self, 'initialization_complete_time', None)
+            'database':
+            bool(self.db),
+            'backup_service':
+            bool(self.backup_service),
+            'background_tasks':
+            bool(self.background_tasks),
+            'web_server':
+            bool(getattr(self, 'flask_app', None)),
+            'metrics_service':
+            bool(getattr(self, 'metrics_service', None)),
+            'health_service':
+            bool(getattr(self, 'health_service', None)),
+            'cogs_loaded':
+            len(self.cogs),
+            'initialization_time':
+            getattr(self, 'initialization_complete_time', None)
         }
 
         # Add detailed backup status if available
@@ -126,9 +148,12 @@ class SpiritBot(commands.Bot):
             try:
                 backup_status = await self.backup_service.get_backup_status()
                 status['backup_details'] = {
-                    'scheduler_running': backup_status.get('scheduler_running', False),
-                    'next_backup': backup_status.get('time_until_next', 'Unknown'),
-                    'github_configured': backup_status.get('github_configured', False)
+                    'scheduler_running':
+                    backup_status.get('scheduler_running', False),
+                    'next_backup':
+                    backup_status.get('time_until_next', 'Unknown'),
+                    'github_configured':
+                    backup_status.get('github_configured', False)
                 }
             except Exception as e:
                 status['backup_details'] = {'error': str(e)}
@@ -159,8 +184,10 @@ class SpiritBot(commands.Bot):
                 await self.backup_service.start_scheduled_backups()
                 logger.info("✅ Enhanced backup service initialized")
             else:
-                logger.info("ℹ️ GitHub backup not configured - using dummy service")
-                self.backup_service = BackupService(backup_settings)  # Use dummy service
+                logger.info(
+                    "ℹ️ GitHub backup not configured - using dummy service")
+                self.backup_service = BackupService(
+                    backup_settings)  # Use dummy service
         except Exception as e:
             logger.error(f"❌ Backup service initialization failed: {e}")
             logger.debug(f"Backup error details: {str(e)}")
@@ -215,7 +242,9 @@ class SpiritBot(commands.Bot):
 
         # 8. Log initialization summary
         if initialization_errors:
-            logger.warning(f"⚠️ Initialization completed with errors in: {', '.join(initialization_errors)}")
+            logger.warning(
+                f"⚠️ Initialization completed with errors in: {', '.join(initialization_errors)}"
+            )
         else:
             logger.info("✅ All services initialized successfully")
 
@@ -224,22 +253,15 @@ class SpiritBot(commands.Bot):
 
     def create_backup_settings(self):
         """Create pydantic-compatible settings object for backup service."""
-        return Settings(
-            database=DatabaseConfig(url=DATABASE_URL),
-            bot=BotConfig(token=BOT_TOKEN)
-        )
+        return Settings(database=DatabaseConfig(url=DATABASE_URL),
+                        bot=BotConfig(token=BOT_TOKEN))
 
     async def load_all_cogs(self):
         """Load all bot cogs with error handling."""
         cogs_to_load = [
-            'src.cogs.admin',
-            'src.cogs.economy',
-            'src.cogs.gambling',
-            'src.cogs.leaderboard',
-            'src.cogs.shop',
-            'src.cogs.utility',
-            'src.events.listeners',
-            'src.utils.error_handling'
+            'src.cogs.admin', 'src.cogs.economy', 'src.cogs.gambling',
+            'src.cogs.leaderboard', 'src.cogs.shop', 'src.cogs.utility',
+            'src.events.listeners', 'src.utils.error_handling'
         ]
 
         for cog in cogs_to_load:
@@ -266,11 +288,10 @@ class SpiritBot(commands.Bot):
             logger.info("🔄 Background tasks started")
 
         # Set bot activity
-        activity = discord.Activity(
-            type=discord.ActivityType.watching,
-            name="over the Spirit Realm | !help"
-        )
-        await self.change_presence(activity=activity, status=discord.Status.online)
+        activity = discord.Activity(type=discord.ActivityType.watching,
+                                    name="over the Spirit Realm | !help")
+        await self.change_presence(activity=activity,
+                                   status=discord.Status.online)
 
     async def close(self):
         """Enhanced graceful shutdown with backup protection."""
@@ -301,8 +322,10 @@ class SpiritBot(commands.Bot):
 
 def setup_signal_handlers(bot_instance):
     """Setup signal handlers for graceful shutdown - FIXED VERSION."""
+
     def signal_handler(sig, frame):
-        logger.info(f"🔔 Received signal {sig}, initiating graceful shutdown...")
+        logger.info(
+            f"🔔 Received signal {sig}, initiating graceful shutdown...")
 
         # FIXED: Don't try to run event loop operations from signal handler
         if not bot_instance.is_closed():
@@ -360,10 +383,18 @@ if __name__ == '__main__':
 
     # Print configuration status
     print("🔧 Configuration Status:")
-    print(f"   Discord Token: {'✅ Set' if os.getenv('DISCORD_BOT_TOKEN') != 'YOUR_BOT_TOKEN_HERE' else '❌ Not Set'}")
-    print(f"   GitHub Token:  {'✅ Set' if os.getenv('GITHUB_TOKEN') else '❌ Not Set'}")
-    print(f"   GitHub Repo:   {'✅ Set' if os.getenv('GITHUB_BACKUP_REPO') else '❌ Not Set'}")
-    print(f"   Database URL:  {'✅ Set' if os.getenv('DATABASE_URL') else '📁 Using Default'}")
+    print(
+        f"   Discord Token: {'✅ Set' if os.getenv('DISCORD_BOT_TOKEN') != 'YOUR_BOT_TOKEN_HERE' else '❌ Not Set'}"
+    )
+    print(
+        f"   GitHub Token:  {'✅ Set' if os.getenv('GITHUB_TOKEN') else '❌ Not Set'}"
+    )
+    print(
+        f"   GitHub Repo:   {'✅ Set' if os.getenv('GITHUB_BACKUP_REPO') else '❌ Not Set'}"
+    )
+    print(
+        f"   Database URL:  {'✅ Set' if os.getenv('DATABASE_URL') else '📁 Using Default'}"
+    )
     print()
 
     try:

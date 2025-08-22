@@ -18,8 +18,10 @@ request_counts = {}
 RATE_LIMIT_REQUESTS = settings.security.rate_limit_requests
 RATE_LIMIT_WINDOW = settings.security.rate_limit_window
 
+
 def require_auth(f):
     """Authentication decorator for sensitive endpoints."""
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
         auth_header = request.headers.get('Authorization')
@@ -29,10 +31,13 @@ def require_auth(f):
                 "message": "Valid API key required"
             }), 401
         return f(*args, **kwargs)
+
     return decorated_function
+
 
 def rate_limit(f):
     """Simple rate limiting decorator."""
+
     @wraps(f)
     def decorated_function(*args, **kwargs):
         client_ip = request.remote_addr
@@ -40,7 +45,7 @@ def rate_limit(f):
 
         if client_ip in request_counts:
             request_counts[client_ip] = [
-                req_time for req_time in request_counts[client_ip] 
+                req_time for req_time in request_counts[client_ip]
                 if now - req_time < RATE_LIMIT_WINDOW
             ]
         else:
@@ -48,19 +53,24 @@ def rate_limit(f):
 
         if len(request_counts[client_ip]) >= RATE_LIMIT_REQUESTS:
             return jsonify({
-                "error": "Rate limit exceeded",
-                "message": f"Maximum {RATE_LIMIT_REQUESTS} requests per minute"
+                "error":
+                "Rate limit exceeded",
+                "message":
+                f"Maximum {RATE_LIMIT_REQUESTS} requests per minute"
             }), 429
 
         request_counts[client_ip].append(now)
         return f(*args, **kwargs)
+
     return decorated_function
+
 
 def create_flask_app(bot):
     """Initialize Flask app with bot reference."""
     global bot_instance
     bot_instance = bot
     return app
+
 
 @app.route('/')
 @rate_limit
@@ -76,6 +86,7 @@ def index():
         "timestamp": datetime.now(timezone.utc).isoformat()
     }), 200
 
+
 @app.route('/ping')
 @rate_limit
 def ping():
@@ -84,6 +95,7 @@ def ping():
         "message": "pong",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }), 200
+
 
 @app.route('/health')
 @require_auth
@@ -103,14 +115,22 @@ def health_check():
                 user_count += member_count if member_count is not None else 0
 
         health_data = {
-            "status": "healthy",
-            "uptime_seconds": int(uptime_seconds),
-            "uptime_hours": round(uptime_seconds / 3600, 2),
-            "timestamp": datetime.now(timezone.utc).isoformat(),
-            "bot_ready": bot_ready,
-            "guilds": guild_count,
-            "users": user_count,
-            "latency_ms": round(bot_instance.latency * 1000, 2) if bot_instance else None
+            "status":
+            "healthy",
+            "uptime_seconds":
+            int(uptime_seconds),
+            "uptime_hours":
+            round(uptime_seconds / 3600, 2),
+            "timestamp":
+            datetime.now(timezone.utc).isoformat(),
+            "bot_ready":
+            bot_ready,
+            "guilds":
+            guild_count,
+            "users":
+            user_count,
+            "latency_ms":
+            round(bot_instance.latency * 1000, 2) if bot_instance else None
         }
 
         return jsonify(health_data), 200
@@ -122,6 +142,7 @@ def health_check():
             "timestamp": datetime.now(timezone.utc).isoformat()
         }), 500
 
+
 @app.route('/status')
 @require_auth
 @rate_limit
@@ -131,12 +152,13 @@ def status_check():
         uptime_seconds = time.time() - start_time
 
         metrics = {}
-        if (bot_instance and 
-            hasattr(bot_instance, 'metrics_service') and 
-            bot_instance.metrics_service):
+        if (bot_instance and hasattr(bot_instance, 'metrics_service')
+                and bot_instance.metrics_service):
             try:
-                if hasattr(bot_instance.metrics_service, 'get_current_metrics'):
-                    metrics = bot_instance.metrics_service.get_current_metrics()
+                if hasattr(bot_instance.metrics_service,
+                           'get_current_metrics'):
+                    metrics = bot_instance.metrics_service.get_current_metrics(
+                    )
             except Exception as metrics_error:
                 metrics = {"error": str(metrics_error)[:100]}
 
@@ -178,10 +200,14 @@ def status_check():
                 "memory_usage_mb": metrics.get('memory_usage_mb', 0)
             },
             "services": {
-                "database": bool(getattr(bot_instance, 'db', None)),
-                "backup_service": bool(getattr(bot_instance, 'backup_service', None)),
-                "background_tasks": bool(getattr(bot_instance, 'background_tasks', None)),
-                "health_service": bool(getattr(bot_instance, 'health_service', None))
+                "database":
+                bool(getattr(bot_instance, 'db', None)),
+                "backup_service":
+                bool(getattr(bot_instance, 'backup_service', None)),
+                "background_tasks":
+                bool(getattr(bot_instance, 'background_tasks', None)),
+                "health_service":
+                bool(getattr(bot_instance, 'health_service', None))
             },
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
@@ -194,6 +220,7 @@ def status_check():
             "error": str(e)[:200],
             "timestamp": datetime.now(timezone.utc).isoformat()
         }), 500
+
 
 @app.errorhandler(404)
 def not_found(error):
@@ -208,14 +235,17 @@ def not_found(error):
         "timestamp": datetime.now(timezone.utc).isoformat()
     }), 404
 
+
 @app.errorhandler(429)
 def rate_limit_exceeded(error):
     """Custom rate limit error handler."""
     return jsonify({
         "error": "Rate Limit Exceeded",
-        "message": f"Maximum {RATE_LIMIT_REQUESTS} requests per minute allowed",
+        "message":
+        f"Maximum {RATE_LIMIT_REQUESTS} requests per minute allowed",
         "timestamp": datetime.now(timezone.utc).isoformat()
     }), 429
+
 
 @app.errorhandler(500)
 def internal_error(error):
@@ -226,6 +256,7 @@ def internal_error(error):
         "timestamp": datetime.now(timezone.utc).isoformat()
     }), 500
 
+
 def run_flask_app(host=None, port=None):
     """Run Flask app in separate thread with error handling."""
     host = host or settings.security.flask_host
@@ -233,13 +264,18 @@ def run_flask_app(host=None, port=None):
 
     def run_app():
         try:
-            app.run(host=host, port=port, debug=False, use_reloader=False, threaded=True)
+            app.run(host=host,
+                    port=port,
+                    debug=False,
+                    use_reloader=False,
+                    threaded=True)
         except Exception as e:
             print(f"Flask server error: {e}")
 
     flask_thread = Thread(target=run_app, daemon=True)
     flask_thread.start()
     return flask_thread
+
 
 if __name__ == '__main__':
     print("🌐 Testing secured Flask server on http://localhost:8000")

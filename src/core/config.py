@@ -64,7 +64,12 @@ class RoleConfig(BaseModel):
     owner: int = 0
     temp_admin: int = 0
 
-    @field_validator('admin', 'hmw', 'booster', 'owner', 'temp_admin', mode='before')
+    @field_validator('admin',
+                     'hmw',
+                     'booster',
+                     'owner',
+                     'temp_admin',
+                     mode='before')
     @classmethod
     def validate_role_id(cls, v, info):
         """Validate role IDs from environment variables."""
@@ -86,7 +91,8 @@ class RoleConfig(BaseModel):
                 try:
                     return int(env_value)
                 except ValueError:
-                    raise ValueError(f"Invalid role ID for {field_name}: {env_value}")
+                    raise ValueError(
+                        f"Invalid role ID for {field_name}: {env_value}")
             else:
                 # Only raise error for critical roles
                 if field_name in ['admin', 'owner']:
@@ -124,7 +130,9 @@ class SecurityConfig(BaseModel):
                 # Generate a warning but allow startup
                 import secrets
                 generated_secret = secrets.token_urlsafe(32)
-                print(f"⚠️  WARNING: No API_SECRET set. Generated temporary secret: {generated_secret}")
+                print(
+                    f"⚠️  WARNING: No API_SECRET set. Generated temporary secret: {generated_secret}"
+                )
                 return generated_secret
             return env_secret
         return v
@@ -162,12 +170,10 @@ class BackupConfig(BaseModel):
 class Settings(BaseSettings):
     """Main settings container with enhanced configuration."""
 
-    model_config = SettingsConfigDict(
-        env_file=".env",
-        env_file_encoding="utf-8",
-        env_nested_delimiter="__",
-        case_sensitive=False
-    )
+    model_config = SettingsConfigDict(env_file=".env",
+                                      env_file_encoding="utf-8",
+                                      env_nested_delimiter="__",
+                                      case_sensitive=False)
 
     # Core configurations
     bot: BotConfig = BotConfig()
@@ -197,15 +203,20 @@ class Settings(BaseSettings):
             warnings.append(f"Role configuration: {e}")
 
         # Check security configuration
-        if self.security.api_secret == "" or len(self.security.api_secret) < 16:
-            warnings.append("API secret is not set or too short (minimum 16 characters)")
+        if self.security.api_secret == "" or len(
+                self.security.api_secret) < 16:
+            warnings.append(
+                "API secret is not set or too short (minimum 16 characters)")
 
         # Check backup configuration
         if not self.backup.is_github_configured:
-            warnings.append("GitHub backup not configured (GITHUB_TOKEN and GITHUB_BACKUP_REPO required)")
+            warnings.append(
+                "GitHub backup not configured (GITHUB_TOKEN and GITHUB_BACKUP_REPO required)"
+            )
 
         # Check database configuration
-        if "sqlite" not in self.database.url.lower() and not self.database.url.startswith("postgresql"):
+        if "sqlite" not in self.database.url.lower(
+        ) and not self.database.url.startswith("postgresql"):
             warnings.append("Database URL might be invalid")
 
         return warnings

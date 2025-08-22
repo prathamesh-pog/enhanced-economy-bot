@@ -35,8 +35,7 @@ def setup_logging(config) -> None:
             config.file_path,
             maxBytes=config.max_bytes,
             backupCount=config.backup_count,
-            encoding='utf-8'
-        )
+            encoding='utf-8')
         file_handler.setLevel(getattr(logging, config.level.upper()))
         file_handler.setFormatter(formatter)
         root_logger.addHandler(file_handler)

@@ -6,6 +6,7 @@ import discord
 
 logger = logging.getLogger(__name__)
 
+
 class EventListeners(commands.Cog):
     """Discord event listeners."""
 
@@ -17,7 +18,9 @@ class EventListeners(commands.Cog):
         """Bot ready event - start background services."""
         logger.info(f"✅ {self.bot.user.name} is ready!")
         logger.info(f"🏰 Connected to {len(self.bot.guilds)} guilds")
-        logger.info(f"👥 Serving {sum(guild.member_count for guild in self.bot.guilds)} users")
+        logger.info(
+            f"👥 Serving {sum(guild.member_count for guild in self.bot.guilds)} users"
+        )
 
         # Start background tasks
         if hasattr(self.bot, 'background_tasks') and self.bot.background_tasks:
@@ -25,7 +28,8 @@ class EventListeners(commands.Cog):
             logger.info("🔄 Background tasks started")
 
         # Start Flask web server if configured
-        if hasattr(self.bot, 'flask_thread') and not self.bot.flask_thread.is_alive():
+        if hasattr(self.bot,
+                   'flask_thread') and not self.bot.flask_thread.is_alive():
             logger.info("🌐 Flask server is running on http://0.0.0.0:8000")
 
     @commands.Cog.listener()
@@ -37,40 +41,47 @@ class EventListeners(commands.Cog):
             if is_locked:
                 try:
                     # Revert to original nickname
-                    await after.edit(nick=before.nick, reason="Nickname lock enforced")
-                    logger.info(f"🔒 Reverted locked nickname for {after.display_name}")
+                    await after.edit(nick=before.nick,
+                                     reason="Nickname lock enforced")
+                    logger.info(
+                        f"🔒 Reverted locked nickname for {after.display_name}")
 
                     # Optionally notify user
                     try:
                         embed = discord.Embed(
                             title="🔒 **NICKNAME LOCK ACTIVE**",
                             description="``````",
-                            color=0x4169E1
-                        )
+                            color=0x4169E1)
                         await after.send(embed=embed)
                     except discord.Forbidden:
                         pass  # User has DMs disabled
 
                 except discord.Forbidden:
-                    logger.warning(f"⚠️ Failed to revert locked nickname for {after.id} - insufficient permissions")
+                    logger.warning(
+                        f"⚠️ Failed to revert locked nickname for {after.id} - insufficient permissions"
+                    )
 
     @commands.Cog.listener()
     async def on_guild_join(self, guild):
         """Bot joins a new guild."""
-        logger.info(f"📈 Joined new guild: {guild.name} (ID: {guild.id}) with {guild.member_count} members")
+        logger.info(
+            f"📈 Joined new guild: {guild.name} (ID: {guild.id}) with {guild.member_count} members"
+        )
 
         # Optional: Send welcome message to guild owner
         try:
             if guild.owner:
-                embed = discord.Embed(
-                    title="🎉 **SPIRIT BOT ACTIVATED**",
-                    description="``````",
-                    color=0x00FF7F
-                )
-                embed.add_field(name="🚀 **Get Started**", value="Use `!help` to see available commands", inline=False)
-                embed.add_field(name="⚡ **Key Features**", 
-                               value="• Economy system with Spirit Stones & Points\n• Gambling and leaderboards\n• Shop with special items\n• Admin tools", 
-                               inline=False)
+                embed = discord.Embed(title="🎉 **SPIRIT BOT ACTIVATED**",
+                                      description="``````",
+                                      color=0x00FF7F)
+                embed.add_field(name="🚀 **Get Started**",
+                                value="Use `!help` to see available commands",
+                                inline=False)
+                embed.add_field(
+                    name="⚡ **Key Features**",
+                    value=
+                    "• Economy system with Spirit Stones & Points\n• Gambling and leaderboards\n• Shop with special items\n• Admin tools",
+                    inline=False)
                 await guild.owner.send(embed=embed)
         except discord.Forbidden:
             pass
@@ -83,7 +94,9 @@ class EventListeners(commands.Cog):
     @commands.Cog.listener()
     async def on_command_completion(self, ctx):
         """Log successful command usage."""
-        logger.info(f"✅ Command '{ctx.command}' used by {ctx.author} in {ctx.guild.name if ctx.guild else 'DM'}")
+        logger.info(
+            f"✅ Command '{ctx.command}' used by {ctx.author} in {ctx.guild.name if ctx.guild else 'DM'}"
+        )
 
         # Update metrics if service exists
         if hasattr(self.bot, 'metrics_service') and self.bot.metrics_service:

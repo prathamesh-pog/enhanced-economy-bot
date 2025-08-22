@@ -160,8 +160,8 @@ class EnhancedMetricsService:
         now = time.time()
 
         # Clean API calls older than 1 hour
-        while (self.api_calls_per_second and 
-               now - self.api_calls_per_second[0] > 3600):
+        while (self.api_calls_per_second
+               and now - self.api_calls_per_second[0] > 3600):
             self.api_calls_per_second.popleft()
 
         # Clean old route calls
@@ -171,20 +171,26 @@ class EnhancedMetricsService:
 
         # Reset daily metrics if it's a new day
         current_day = datetime.now(timezone.utc).date()
-        if not hasattr(self, '_last_reset_day') or self._last_reset_day != current_day:
+        if not hasattr(
+                self,
+                '_last_reset_day') or self._last_reset_day != current_day:
             self.interaction_metrics['unique_users_today'].clear()
             self.interaction_metrics['popular_commands_today'].clear()
             self._last_reset_day = current_day
 
         # Reset hourly metrics
         current_hour = datetime.now(timezone.utc).hour
-        if not hasattr(self, '_last_reset_hour') or self._last_reset_hour != current_hour:
+        if not hasattr(
+                self,
+                '_last_reset_hour') or self._last_reset_hour != current_hour:
             self.interaction_metrics['unique_users_hour'].clear()
             self._last_reset_hour = current_hour
 
     # EXISTING METHODS (Rate Limit Management)
-    async def record_api_call(self, route: Optional[str] = None, 
-                            rate_limit_headers: Optional[Dict[str, str]] = None) -> None:
+    async def record_api_call(
+            self,
+            route: Optional[str] = None,
+            rate_limit_headers: Optional[Dict[str, str]] = None) -> None:
         """Record API call with rate limit header tracking."""
         now = time.time()
 
@@ -197,9 +203,11 @@ class EnhancedMetricsService:
 
         # Process rate limit headers from Discord API response
         if rate_limit_headers:
-            await self._process_rate_limit_headers(route or 'global', rate_limit_headers)
+            await self._process_rate_limit_headers(route or 'global',
+                                                   rate_limit_headers)
 
-    async def _process_rate_limit_headers(self, route: str, headers: Dict[str, str]) -> None:
+    async def _process_rate_limit_headers(self, route: str,
+                                          headers: Dict[str, str]) -> None:
         """Process Discord API rate limit headers."""
         try:
             remaining = int(headers.get('x-ratelimit-remaining', 0))
@@ -211,31 +219,35 @@ class EnhancedMetricsService:
                 remaining=remaining,
                 reset_after=reset_after,
                 limit=limit,
-                scope=scope
-            )
+                scope=scope)
 
             # Log warning if approaching limit
             if remaining < limit * 0.1:  # Less than 10% remaining
-                self.logger.warning(f"⚠️ Rate limit warning for {route}: {remaining}/{limit} remaining")
+                self.logger.warning(
+                    f"⚠️ Rate limit warning for {route}: {remaining}/{limit} remaining"
+                )
 
         except (ValueError, TypeError) as e:
             self.logger.error(f"❌ Error processing rate limit headers: {e}")
 
-    async def record_rate_limit_hit(self, route: str, retry_after: float) -> None:
+    async def record_rate_limit_hit(self, route: str,
+                                    retry_after: float) -> None:
         """Record when a rate limit is hit (HTTP 429)."""
         self.rate_limit_violations += 1
         self.last_rate_limit_time = time.time()
 
-        self.logger.warning(f"🚨 Rate limit hit on {route}: retry after {retry_after}s")
+        self.logger.warning(
+            f"🚨 Rate limit hit on {route}: retry after {retry_after}s")
 
     def get_current_requests_per_second(self) -> float:
         """Get current requests per second for Discord's 50/sec limit."""
         now = time.time()
-        recent_calls = sum(1 for call_time in self.api_calls_per_second 
-                          if now - call_time <= 1.0)
+        recent_calls = sum(1 for call_time in self.api_calls_per_second
+                           if now - call_time <= 1.0)
         return float(recent_calls)
 
-    def can_make_request(self, route: Optional[str] = None) -> tuple[bool, str]:
+    def can_make_request(self,
+                         route: Optional[str] = None) -> tuple[bool, str]:
         """Check if it's safe to make an API request."""
         now = time.time()
 
@@ -257,9 +269,12 @@ class EnhancedMetricsService:
         return True, "OK to proceed"
 
     # NEW ENHANCED METHODS
-    async def record_command_execution(self, command_name: str, user_id: int, 
-                                     guild_id: Optional[int] = None, 
-                                     response_time: Optional[float] = None) -> None:
+    async def record_command_execution(
+            self,
+            command_name: str,
+            user_id: int,
+            guild_id: Optional[int] = None,
+            response_time: Optional[float] = None) -> None:
         """Record comprehensive command execution data."""
         # Existing command recording
         self.metrics['commands_executed'][command_name] += 1
@@ -282,17 +297,17 @@ class EnhancedMetricsService:
         self.performance_metrics['concurrent_commands'] += 1
         self.performance_metrics['peak_concurrent_commands'] = max(
             self.performance_metrics['peak_concurrent_commands'],
-            self.performance_metrics['concurrent_commands']
-        )
+            self.performance_metrics['concurrent_commands'])
 
     async def record_command_end(self) -> None:
         """Record when a command finishes executing."""
         self.performance_metrics['concurrent_commands'] = max(
-            0, self.performance_metrics['concurrent_commands'] - 1
-        )
+            0, self.performance_metrics['concurrent_commands'] - 1)
 
-    async def record_error(self, error_type: str, command_name: Optional[str] = None, 
-                          error_details: Optional[str] = None) -> None:
+    async def record_error(self,
+                           error_type: str,
+                           command_name: Optional[str] = None,
+                           error_details: Optional[str] = None) -> None:
         """Record detailed error information."""
         now = time.time()
 
@@ -315,22 +330,26 @@ class EnhancedMetricsService:
 
         # Error rate tracking
         current_minute = int(now // 60)
-        if (not hasattr(self, '_last_error_minute') or 
-            self._last_error_minute != current_minute):
+        if (not hasattr(self, '_last_error_minute')
+                or self._last_error_minute != current_minute):
             self.error_tracking['error_rate_per_minute'].append(0)
             self._last_error_minute = current_minute
 
         if self.error_tracking['error_rate_per_minute']:
             self.error_tracking['error_rate_per_minute'][-1] += 1
 
-    async def update_connection_metrics(self, guilds: int, users: int, 
-                                      heartbeat_latency: Optional[float] = None) -> None:
+    async def update_connection_metrics(
+            self,
+            guilds: int,
+            users: int,
+            heartbeat_latency: Optional[float] = None) -> None:
         """Update connection and WebSocket metrics."""
         self.metrics['guilds'] = guilds
         self.metrics['users'] = users
 
         if heartbeat_latency is not None:
-            self.websocket_metrics['heartbeat_latency'].append(heartbeat_latency)
+            self.websocket_metrics['heartbeat_latency'].append(
+                heartbeat_latency)
 
     async def record_websocket_event(self, event_type: str) -> None:
         """Record WebSocket events."""
@@ -349,72 +368,97 @@ class EnhancedMetricsService:
 
         # Rate limit metrics
         current_rps = self.get_current_requests_per_second()
-        recent_calls = sum(1 for call_time in self.api_calls_per_second 
-                          if now - call_time <= 60)
+        recent_calls = sum(1 for call_time in self.api_calls_per_second
+                           if now - call_time <= 60)
 
         # Performance calculations
-        avg_memory = (sum(self.performance_metrics['memory_usage_mb']) / 
-                     len(self.performance_metrics['memory_usage_mb']) 
-                     if self.performance_metrics['memory_usage_mb'] else 0)
+        avg_memory = (sum(self.performance_metrics['memory_usage_mb']) /
+                      len(self.performance_metrics['memory_usage_mb'])
+                      if self.performance_metrics['memory_usage_mb'] else 0)
 
-        avg_cpu = (sum(self.performance_metrics['cpu_usage_percent']) / 
-                  len(self.performance_metrics['cpu_usage_percent'])
-                  if self.performance_metrics['cpu_usage_percent'] else 0)
+        avg_cpu = (sum(self.performance_metrics['cpu_usage_percent']) /
+                   len(self.performance_metrics['cpu_usage_percent'])
+                   if self.performance_metrics['cpu_usage_percent'] else 0)
 
-        avg_response_time = (sum(self.performance_metrics['response_times']) / 
-                           len(self.performance_metrics['response_times'])
-                           if self.performance_metrics['response_times'] else 0)
+        avg_response_time = (sum(self.performance_metrics['response_times']) /
+                             len(self.performance_metrics['response_times']) if
+                             self.performance_metrics['response_times'] else 0)
 
         return {
             # Basic metrics
-            'uptime_hours': uptime / 3600,
-            'uptime_days': uptime / 86400,
-            'guilds': self.metrics['guilds'],
-            'users': self.metrics['users'],
+            'uptime_hours':
+            uptime / 3600,
+            'uptime_days':
+            uptime / 86400,
+            'guilds':
+            self.metrics['guilds'],
+            'users':
+            self.metrics['users'],
 
             # Command metrics
-            'commands_total': sum(self.metrics['commands_executed'].values()),
-            'unique_users_today': len(self.interaction_metrics['unique_users_today']),
-            'unique_users_hour': len(self.interaction_metrics['unique_users_hour']),
-            'most_popular_commands': dict(sorted(
-                self.interaction_metrics['popular_commands_today'].items(),
-                key=lambda x: x[1], reverse=True
-            )[:10]),
+            'commands_total':
+            sum(self.metrics['commands_executed'].values()),
+            'unique_users_today':
+            len(self.interaction_metrics['unique_users_today']),
+            'unique_users_hour':
+            len(self.interaction_metrics['unique_users_hour']),
+            'most_popular_commands':
+            dict(
+                sorted(
+                    self.interaction_metrics['popular_commands_today'].items(),
+                    key=lambda x: x[1],
+                    reverse=True)[:10]),
 
             # Performance metrics
-            'average_memory_mb': round(avg_memory, 2),
-            'average_cpu_percent': round(avg_cpu, 2),
-            'average_response_time_ms': round(avg_response_time * 1000, 2),
-            'concurrent_commands': self.performance_metrics['concurrent_commands'],
-            'peak_concurrent_commands': self.performance_metrics['peak_concurrent_commands'],
+            'average_memory_mb':
+            round(avg_memory, 2),
+            'average_cpu_percent':
+            round(avg_cpu, 2),
+            'average_response_time_ms':
+            round(avg_response_time * 1000, 2),
+            'concurrent_commands':
+            self.performance_metrics['concurrent_commands'],
+            'peak_concurrent_commands':
+            self.performance_metrics['peak_concurrent_commands'],
 
             # Error metrics
-            'errors_total': sum(self.metrics['errors'].values()),
-            'error_rate_last_hour': sum(list(self.error_tracking['error_rate_per_minute'])[-60:]),
-            'most_common_errors': dict(sorted(
-                self.error_tracking['by_type'].items(),
-                key=lambda x: x[1], reverse=True
-            )[:5]),
+            'errors_total':
+            sum(self.metrics['errors'].values()),
+            'error_rate_last_hour':
+            sum(list(self.error_tracking['error_rate_per_minute'])[-60:]),
+            'most_common_errors':
+            dict(
+                sorted(self.error_tracking['by_type'].items(),
+                       key=lambda x: x[1],
+                       reverse=True)[:5]),
 
             # Rate limit metrics
-            'current_requests_per_second': current_rps,
-            'current_requests_per_minute': recent_calls,
-            'rate_limit_violations': self.rate_limit_violations,
-            'can_make_request': self.can_make_request(),
-            'requests_under_global_limit': current_rps < 45,
+            'current_requests_per_second':
+            current_rps,
+            'current_requests_per_minute':
+            recent_calls,
+            'rate_limit_violations':
+            self.rate_limit_violations,
+            'can_make_request':
+            self.can_make_request(),
+            'requests_under_global_limit':
+            current_rps < 45,
 
             # WebSocket metrics
-            'websocket_reconnections': self.websocket_metrics['reconnections'],
-            'average_heartbeat_latency': (
-                sum(self.websocket_metrics['heartbeat_latency']) / 
-                len(self.websocket_metrics['heartbeat_latency'])
-                if self.websocket_metrics['heartbeat_latency'] else 0
-            ),
+            'websocket_reconnections':
+            self.websocket_metrics['reconnections'],
+            'average_heartbeat_latency':
+            (sum(self.websocket_metrics['heartbeat_latency']) /
+             len(self.websocket_metrics['heartbeat_latency'])
+             if self.websocket_metrics['heartbeat_latency'] else 0),
 
             # Health indicators
-            'healthy_rate_limit_status': self.rate_limit_violations == 0,
-            'healthy_error_rate': sum(list(self.error_tracking['error_rate_per_minute'])[-10:]) < 10,
-            'healthy_response_time': avg_response_time < 2.0  # Less than 2 seconds average
+            'healthy_rate_limit_status':
+            self.rate_limit_violations == 0,
+            'healthy_error_rate':
+            sum(list(self.error_tracking['error_rate_per_minute'])[-10:]) < 10,
+            'healthy_response_time':
+            avg_response_time < 2.0  # Less than 2 seconds average
         }
 
     # Keep your existing methods

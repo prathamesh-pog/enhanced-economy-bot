@@ -3,7 +3,8 @@
 from typing import Optional, Union, Tuple
 
 
-def validate_amount(amount_str: str, max_amount: Optional[int] = None) -> Optional[int]:
+def validate_amount(amount_str: str,
+                    max_amount: Optional[int] = None) -> Optional[int]:
     """Validate and convert amount string to integer."""
     if not isinstance(amount_str, str):
         return None
@@ -24,7 +25,10 @@ def validate_amount(amount_str: str, max_amount: Optional[int] = None) -> Option
         return None
 
 
-def validate_discord_input(text: str, max_length: int = 2000, allow_mentions: bool = False) -> Tuple[bool, Optional[str]]:
+def validate_discord_input(
+        text: str,
+        max_length: int = 2000,
+        allow_mentions: bool = False) -> Tuple[bool, Optional[str]]:
     """Validate Discord input for safety."""
     if not isinstance(text, str):
         return False, "Input must be text"
@@ -37,8 +41,10 @@ def validate_discord_input(text: str, max_length: int = 2000, allow_mentions: bo
 
     # Check for potentially harmful content
     harmful_patterns = [
-        "discord.gg/", "discordapp.com/invite/",  # Invite links
-        "http://", "https://",  # URLs (if not allowed)
+        "discord.gg/",
+        "discordapp.com/invite/",  # Invite links
+        "http://",
+        "https://",  # URLs (if not allowed)
     ]
 
     if not allow_mentions:  # If we're being strict about mentions, also check URLs
