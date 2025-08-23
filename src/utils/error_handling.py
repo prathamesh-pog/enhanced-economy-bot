@@ -157,9 +157,26 @@ class GlobalErrorHandler(commands.Cog):
 
         elif isinstance(error, commands.MissingPermissions):
             missing_perms = ', '.join(error.missing_permissions)
-            embed = discord.Embed(title="🚫 **INSUFFICIENT PERMISSIONS**",
-                                  description=f"You need: {missing_perms}",
-                                  color=0xFF0000)
+            if 'administrator' in error.missing_permissions:
+                # Epic admin-only message
+                embed = discord.Embed(
+                    title="👑 **ADMINISTRATOR ACCESS REQUIRED** 👑",
+                    description="```\nOnly administrators may wield this cosmic power.\nYour mortal authority is insufficient for this divine command.\n```",
+                    color=0xFF0000)
+                embed.add_field(
+                    name="⚡ **Required Authority**",
+                    value="Administrator Permissions",
+                    inline=True)
+                embed.add_field(
+                    name="🌟 **Your Status**",
+                    value="Insufficient Power Level",
+                    inline=True)
+                embed.set_footer(text="🔒 Sacred commands are protected by ancient seals")
+            else:
+                # Regular permission message for other permissions
+                embed = discord.Embed(title="🚫 **INSUFFICIENT PERMISSIONS**",
+                                      description=f"You need: {missing_perms}",
+                                      color=0xFF0000)
             await ctx.send(embed=embed, delete_after=10)
 
         elif isinstance(error, commands.BotMissingPermissions):
