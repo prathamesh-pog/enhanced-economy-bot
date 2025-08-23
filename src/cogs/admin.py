@@ -579,10 +579,14 @@ class AdminCog(commands.Cog):
                 return
         except ValueError as e:
             logger.error(f"Role configuration error: {e}")
-            await ctx.send(
-                "❌ Role configuration error. Contact administrator.",
-                delete_after=10)
-            return
+            # Fallback: Check if user has administrator permissions
+            if not ctx.author.guild_permissions.administrator:
+                await ctx.send(
+                    "❌ Owner role not configured and you don't have administrator permissions.",
+                    delete_after=10)
+                return
+            else:
+                logger.info(f"Using administrator fallback for {ctx.author.display_name}")
 
         # Rest of your code remains the same...
         if amount <= 0 or amount > 1_000_000:
