@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sess
 from sqlalchemy.pool import StaticPool
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncEngine
+import asyncio
 
 from src.core.config import DatabaseConfig
 from src.models.user import Base, User, Transaction
@@ -114,17 +115,29 @@ class DatabaseManager:
             finally:
                 await session.close()
 
-    async def get_user(self, user_id: int) -> Optional[User]:
-        """Get user by ID."""
-        try:
-            async with self.get_session(
-            ) as session:  # FIXED: Now works correctly
-                result = await session.execute(
-                    select(User).where(User.id == user_id))
-                return result.scalar_one_or_none()
-        except Exception as e:
-            self.logger.error(f"❌ Error getting user {user_id}: {e}")
-            return None
+    async def get_user(self, user_id: int, retry_count: int = 3) -> User:
+        """Get or create a user with retry logic."""
+        for attempt in range(retry_count):
+            try:
+                async with self.get_session() as session:
+                    result = await session.execute(
+                        select(User).where(User.id == user_id))
+                    user = result.scalar_one_or_none()
+
+                    if user is None:
+                        user = User(id=user_id)
+                        session.add(user)
+                        await session.commit()
+                        await session.refresh(user)
+                        self.logger.info(f"Created new user: {user_id}")
+
+                    return user
+            except Exception as e:
+                self.logger.warning(f"Database attempt {attempt + 1} failed for user {user_id}: {e}")
+                if attempt == retry_count - 1:
+                    self.logger.error(f"Failed to get user {user_id} after {retry_count} attempts")
+                    raise
+                await asyncio.sleep(0.5 * (attempt + 1))  # Exponential backoff
 
     async def create_user(self, user_id: int, guild_id: int) -> User:
         """Create a new user."""
@@ -322,7 +335,7 @@ class DatabaseManager:
                 result = await session.execute(
                     text(f'SELECT id, {safe_field} FROM users ORDER BY {safe_field} DESC LIMIT :limit'),
                     {'limit': limit})
-                
+
                 rows = result.fetchall()
                 return [{
                     'user_id': str(row[0]),
@@ -354,7 +367,7 @@ class DatabaseManager:
                 result = await session.execute(
                     text(f'SELECT user_id, wins, losses, games_played FROM monthly_stats WHERE month = :month ORDER BY {safe_column} DESC LIMIT :limit'),
                     {'month': month, 'limit': limit})
-                
+
                 rows = result.fetchall()
                 return [{
                     'user_id': str(row[0]),

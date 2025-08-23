@@ -1,48 +1,97 @@
-"""Cooldown management utilities."""
+"""Custom cooldown utilities for commands."""
 
 import time
+import asyncio
 from collections import defaultdict
-from typing import Dict, Tuple
+from typing import Dict, Optional, Set
+from discord.ext import commands
 
 
-class CooldownManager:
-    """Manages command cooldowns."""
+class AdvancedCooldown:
+    """Advanced cooldown system with per-user tracking and rate limiting."""
 
     def __init__(self):
-        self.cooldowns: Dict[str, Dict[str, float]] = defaultdict(
-            lambda: defaultdict(float))
-        self.cooldown_times = {
-            'daily': 86400,  # 24 hours
-            'coinflip': 60,  # 1 minute
-            'exchange': 10,  # 10 seconds
-            'shop': 5,  # 5 seconds
-            'buy': 30,  # 30 seconds
-        }
+        self.cooldowns: Dict[int, Dict[str, float]] = defaultdict(dict)
+        self.command_counts: Dict[int, Dict[str, int]] = defaultdict(lambda: defaultdict(int))
+        self.rate_limit_violations: Set[int] = set()
 
-    def check_cooldown(self, user_id: int,
-                       command_name: str) -> Tuple[bool, float]:
-        """Check if user can use command."""
-        if command_name not in self.cooldown_times:
-            return True, 0
+    def is_on_cooldown(self, user_id: int, command: str, cooldown_time: float) -> Optional[float]:
+        """Check if user is on cooldown for a command."""
+        now = time.time()
+        last_used = self.cooldowns[user_id].get(command, 0)
+
+        if now - last_used < cooldown_time:
+            return cooldown_time - (now - last_used)
+
+        return None
+
+    def is_rate_limited(self, user_id: int, command: str, max_uses: int = 10, window: int = 60) -> bool:
+        """Check if user has exceeded rate limits."""
+        if user_id in self.rate_limit_violations:
+            return True
 
         now = time.time()
-        last_used = self.cooldowns[str(user_id)][command_name]
-        cooldown = self.cooldown_times[command_name]
+        window_start = now - window
 
-        if now - last_used < cooldown:
-            remaining = cooldown - (now - last_used)
-            return False, remaining
+        # Clean old entries
+        user_commands = self.cooldowns[user_id]
+        for cmd, timestamp in list(user_commands.items()):
+            if timestamp < window_start:
+                del user_commands[cmd]
+                if cmd in self.command_counts[user_id]:
+                    del self.command_counts[user_id][cmd]
 
-        self.cooldowns[str(user_id)][command_name] = now
-        return True, 0
+        # Check current usage
+        recent_uses = sum(1 for timestamp in user_commands.values()
+                         if timestamp >= window_start)
 
-    def cleanup_old_cooldowns(self) -> None:
-        """Clean up expired cooldowns."""
+        if recent_uses >= max_uses:
+            self.rate_limit_violations.add(user_id)
+            # Auto-remove after 5 minutes
+            asyncio.create_task(self._remove_rate_limit(user_id, 300))
+            return True
+
+        return False
+
+    def update_cooldown(self, user_id: int, command: str) -> None:
+        """Update the cooldown for a user and command."""
         now = time.time()
-        for user_id in list(self.cooldowns.keys()):
-            user_commands = self.cooldowns[user_id]
-            for command in list(user_commands.keys()):
-                if now - user_commands[command] > 86400:  # 24 hours
-                    del user_commands[command]
-            if not user_commands:
-                del self.cooldowns[user_id]
+        self.cooldowns[user_id][command] = now
+        self.command_counts[user_id][command] += 1
+
+    async def _remove_rate_limit(self, user_id: int, delay: int) -> None:
+        """Remove rate limit after delay."""
+        await asyncio.sleep(delay)
+        self.rate_limit_violations.discard(user_id)
+
+    def get_user_stats(self, user_id: int) -> Dict[str, int]:
+        """Get command usage stats for a user."""
+        return dict(self.command_counts[user_id])
+
+
+class SmartCooldownCheck:
+    """Smart cooldown that adapts based on user behavior."""
+
+    def __init__(self, base_cooldown: float = 5.0, max_cooldown: float = 30.0):
+        self.base_cooldown = base_cooldown
+        self.max_cooldown = max_cooldown
+        self.violation_counts: Dict[int, int] = defaultdict(int)
+
+    def get_cooldown(self, user_id: int) -> float:
+        """Get adaptive cooldown based on user violations."""
+        violations = self.violation_counts[user_id]
+        multiplier = min(2 ** violations, self.max_cooldown / self.base_cooldown)
+        return min(self.base_cooldown * multiplier, self.max_cooldown)
+
+    def record_violation(self, user_id: int) -> None:
+        """Record a cooldown violation."""
+        self.violation_counts[user_id] += 1
+
+    def reset_violations(self, user_id: int) -> None:
+        """Reset violations for good behavior."""
+        self.violation_counts[user_id] = max(0, self.violation_counts[user_id] - 1)
+
+
+# Global cooldown managers
+cooldown_manager = AdvancedCooldown()
+smart_cooldown = SmartCooldownCheck()

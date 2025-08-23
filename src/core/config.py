@@ -118,6 +118,36 @@ class RoleConfig(BaseModel):
                 missing_roles.append(f"Optional role '{role}' not configured")
 
         return missing_roles
+    
+    def validate_startup_config(self) -> Dict[str, bool]:
+        """Comprehensive startup configuration validation."""
+        validation_results = {
+            'database_url': bool(self.database.url),
+            'discord_token': bool(os.getenv('DISCORD_TOKEN')),
+            'required_roles': len([r for r in ['admin', 'owner'] if getattr(self.roles, r, 0) > 0]) == 2,
+            'backup_encryption': bool(os.getenv('BACKUP_ENCRYPTION_KEY')),
+            'github_backup': bool(os.getenv('GITHUB_TOKEN') and os.getenv('GITHUB_REPO')),
+        }
+        
+        return validation_results
+    
+    def get_startup_warnings(self) -> List[str]:
+        """Get list of startup warnings for missing configurations."""
+        warnings = []
+        validation = self.validate_startup_config()
+        
+        if not validation['database_url']:
+            warnings.append("Database URL not configured - using default SQLite")
+        if not validation['discord_token']:
+            warnings.append("Discord token missing - bot will not start")
+        if not validation['required_roles']:
+            warnings.append("Required roles (admin/owner) not configured")
+        if not validation['backup_encryption']:
+            warnings.append("Backup encryption not configured - using default key")
+        if not validation['github_backup']:
+            warnings.append("GitHub backup not configured - local backups only")
+            
+        return warnings
 
 
 class SecurityConfig(BaseModel):

@@ -35,43 +35,57 @@ class AdminCog(commands.Cog):
     async def give_spirit_stones(self, ctx: commands.Context,
                                  member: discord.Member, amount: int) -> None:
         """Give Spirit Stones to another user (Admin only)."""
-        if amount <= 0:
-            await ctx.send("❌ **INVALID AMOUNT**: Amount must be positive.",
+        try:
+            if amount <= 0:
+                await ctx.send("❌ **INVALID AMOUNT**: Amount must be positive.",
+                               delete_after=10)
+                return
+
+            if amount > 1_000_000:
+                await ctx.send(
+                    "❌ **AMOUNT TOO LARGE**: Maximum 1,000,000 SS per command.",
+                    delete_after=10)
+                return
+
+            if member.bot:
+                await ctx.send("❌ **INVALID TARGET**: Cannot grant SS to bots.",
+                               delete_after=10)
+                return
+
+            user = await self.bot.db.get_user(member.id)
+            old_balance = user.balance
+            user.balance += amount
+            await self.bot.db.update_user(user)
+
+            # Log transaction
+            await self.bot.db.add_transaction(
+                user.id, 'admin_grant', amount, 'balance',
+                f"Admin grant by {ctx.author.display_name}")
+
+            embed = discord.Embed(title="✨ **DIVINE BLESSING GRANTED** ✨",
+                                  color=0x00ff7f)
+
+            embed.add_field(name="👑 **ADMINISTRATOR**",
+                            value=ctx.author.display_name,
+                            inline=True)
+            embed.add_field(name="🎯 **RECIPIENT**",
+                            value=member.display_name,
+                            inline=True)
+            embed.add_field(name="💰 **AMOUNT GRANTED**",
+                            value=f"{amount:,} SS",
+                            inline=False)
+            embed.add_field(name="💎 **NEW BALANCE**",
+                            value=f"{user.balance:,} SS",
+                            inline=False)
+
+            embed.set_footer(text=f"Previous: {old_balance:,} SS • Admin System")
+            await ctx.send(embed=embed)
+            logger.info(f"Admin {ctx.author.id} granted {amount} SS to {member.id}")
+
+        except Exception as e:
+            logger.error(f"Error in givess command: {e}")
+            await ctx.send("❌ **ERROR**: Failed to grant Spirit Stones. Please try again.",
                            delete_after=10)
-            return
-
-        if amount > 1_000_000:
-            await ctx.send(
-                "❌ **AMOUNT TOO LARGE**: Maximum 1,000,000 SS per command.",
-                delete_after=10)
-            return
-
-        user = await self.bot.db.get_user(member.id)
-        user.balance += amount
-        await self.bot.db.update_user(user)
-
-        # Log transaction
-        await self.bot.db.add_transaction(
-            user.id, 'admin_grant', amount, 'balance',
-            f"Admin grant by {ctx.author.display_name}")
-
-        embed = discord.Embed(title="✨ **DIVINE BLESSING GRANTED** ✨",
-                              color=0x00ff7f)
-
-        embed.add_field(name="👑 **ADMINISTRATOR**",
-                        value=ctx.author.display_name,
-                        inline=True)
-        embed.add_field(name="🎯 **RECIPIENT**",
-                        value=member.display_name,
-                        inline=True)
-        embed.add_field(name="💰 **AMOUNT GRANTED**",
-                        value=f"{amount:,} SS",
-                        inline=False)
-        embed.add_field(name="💎 **NEW BALANCE**",
-                        value=f"{user.balance:,} SS",
-                        inline=False)
-
-        await ctx.send(embed=embed)
 
     @commands.command(name='takess')
     @commands.has_permissions(administrator=True)
