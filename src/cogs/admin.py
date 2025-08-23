@@ -568,25 +568,39 @@ class AdminCog(commands.Cog):
                            delete_after=10)
             return
 
-        # Check if user has Owner role
+        # Check if user has Owner role - NO FALLBACK
         try:
             owner_role_id = settings.get_role_id('owner')
             if not any(role.id == owner_role_id for role in ctx.author.roles):
                 embed = discord.Embed(title="👑 **OWNER ACCESS REQUIRED** 👑",
-                                      description="``````",
+                                      description="```\nOnly the Supreme Owner may grant Spirit Points.\nThis command requires the Owner role.\n```",
                                       color=0xFF0000)
+                embed.add_field(
+                    name="🚫 **Access Denied**",
+                    value="Owner role required",
+                    inline=True)
+                embed.add_field(
+                    name="⚡ **Your Status**",
+                    value="Insufficient Authority",
+                    inline=True)
                 await ctx.send(embed=embed)
                 return
         except ValueError as e:
             logger.error(f"Role configuration error: {e}")
-            # Fallback: Check if user has administrator permissions
-            if not ctx.author.guild_permissions.administrator:
-                await ctx.send(
-                    "❌ Owner role not configured and you don't have administrator permissions.",
-                    delete_after=10)
-                return
-            else:
-                logger.info(f"Using administrator fallback for {ctx.author.display_name}")
+            # NO FALLBACK - Owner role must be configured
+            embed = discord.Embed(title="⚙️ **CONFIGURATION ERROR** ⚙️",
+                                  description="```\nOwner role is not configured on this server.\nThis command cannot be used until properly configured.\n```",
+                                  color=0xFF6B00)
+            embed.add_field(
+                name="🔧 **Required Action**",
+                value="Configure OWNER_ROLE_ID",
+                inline=True)
+            embed.add_field(
+                name="🚫 **Status**",
+                value="Command Disabled",
+                inline=True)
+            await ctx.send(embed=embed)
+            return
 
         # Rest of your code remains the same...
         if amount <= 0 or amount > 1_000_000:
