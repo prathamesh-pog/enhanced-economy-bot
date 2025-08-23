@@ -34,6 +34,64 @@ class ShopCog(commands.Cog):
             }
         }
 
+    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+        """Handle cooldown errors for shop commands."""
+        if isinstance(error, commands.CommandOnCooldown):
+            # Format time remaining
+            remaining_time = error.retry_after
+            if remaining_time < 60:
+                time_str = f"{int(remaining_time)} seconds"
+            elif remaining_time < 3600:
+                minutes = int(remaining_time // 60)
+                seconds = int(remaining_time % 60)
+                time_str = f"{minutes} minutes and {seconds} seconds"
+            else:
+                hours = int(remaining_time // 3600)
+                minutes = int((remaining_time % 3600) // 60)
+                time_str = f"{hours} hours and {minutes} minutes"
+
+            # Determine command-specific message
+            command_name = ctx.command.name if ctx.command else "this command"
+
+            if command_name == "usename":
+                title = "⏰🏷️ **NAME CHANGE COOLDOWN** 🏷️⏰"
+                description = "```Your cosmic identity is still stabilizing from the last transformation!```"
+                why_wait = "```Name changes have a cooldown to prevent spam and maintain cosmic order in the marketplace!```"
+                suggestions = "```• Browse the shop with !shop\n• Check your current items\n• Plan your next purchase```"
+                footer_text = "🏷️ Identity changes require cosmic stabilization time! 🏷️"
+            else:
+                title = "⏰🛒 **MARKETPLACE COOLDOWN** 🛒⏰"
+                description = "```The cosmic marketplace needs time to process your last transaction!```"
+                why_wait = "```Shop commands have cooldowns to ensure fair access and prevent spam!```"
+                suggestions = "```• Use other commands while waiting\n• Check your balance with !bal\n• Plan your next purchase```"
+                footer_text = "🛒 The cosmic marketplace respects time • Quality over speed! 🛒"
+
+            embed = discord.Embed(
+                title=title,
+                description=description,
+                color=0xFF6B47)
+
+            embed.add_field(
+                name="🔄 **Cooldown Active**",
+                value=f"```You can use {command_name} again in {time_str}```",
+                inline=False)
+
+            embed.add_field(
+                name="🎯 **Why the Wait?**",
+                value=why_wait,
+                inline=False)
+
+            embed.add_field(
+                name="🌟 **What to Do?**",
+                value=suggestions,
+                inline=False)
+
+            embed.set_footer(text=footer_text)
+            await ctx.send(embed=embed, delete_after=30)
+        else:
+            # Let other errors bubble up to the global handler
+            raise error
+
     @commands.command(name='shop')
     @commands.cooldown(1, 5, commands.BucketType.guild)
     async def display_shop(self, ctx: commands.Context) -> None:

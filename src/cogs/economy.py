@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 class EconomyCog(commands.Cog):
-    """Economy system commands with EPIC cosmic flair."""
+    """Economy system with EPIC flashy embeds and cosmic themes."""
 
     def __init__(self, bot):
         self.bot = bot
@@ -578,6 +578,70 @@ class EconomyCog(commands.Cog):
             "⚗️ Perfect cosmic conversion • 1 SP = 1 SS • The universe provides! ⚗️"
         )
         await ctx.send(embed=embed)
+
+    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+        """Handle cooldown errors for economy commands."""
+        if isinstance(error, commands.CommandOnCooldown):
+            # Format time remaining
+            remaining_time = error.retry_after
+            if remaining_time < 60:
+                time_str = f"{int(remaining_time)} seconds"
+            elif remaining_time < 3600:
+                minutes = int(remaining_time // 60)
+                seconds = int(remaining_time % 60)
+                time_str = f"{minutes} minutes and {seconds} seconds"
+            else:
+                hours = int(remaining_time // 3600)
+                minutes = int((remaining_time % 3600) // 60)
+                time_str = f"{hours} hours and {minutes} minutes"
+
+            # Determine command-specific message
+            command_name = ctx.command.name if ctx.command else "this command"
+
+            if command_name == "daily":
+                title = "⏰📅 **DAILY REWARD COOLDOWN** 📅⏰"
+                description = "```Your cosmic daily energy has already been claimed today!```"
+                why_wait = "```Daily rewards reset every 24 hours to maintain cosmic balance and fairness!```"
+                suggestions = "```• Use !bal to check your current wealth\n• Try gambling with your spirit points\n• Visit the shop for legendary items```"
+                footer_text = "📅 The cosmic calendar controls daily rewards • Patience brings abundance! 📅"
+            elif command_name in ["spbal", "ssbal", "bal"]:
+                title = "⏰💰 **BALANCE CHECK COOLDOWN** 💰⏰"
+                description = "```The cosmic ledger is still updating from your last balance check!```"
+                why_wait = "```Balance checks have a brief cooldown to prevent spam and ensure accurate cosmic calculations!```"
+                suggestions = "```• Wait a moment for the cosmic ledger to update\n• Use other commands while waiting\n• Your balance hasn't changed anyway!```"
+                footer_text = "💰 The cosmic ledger maintains perfect accuracy • Brief pause required! 💰"
+            else:
+                title = "⏰⚡ **ECONOMY COMMAND COOLDOWN** ⚡⏰"
+                description = "```The cosmic economy forces need a moment to stabilize!```"
+                why_wait = "```Economy commands have cooldowns to ensure fair usage and prevent system overload!```"
+                suggestions = "```• Use other commands while waiting\n• Check your balance with !bal\n• Plan your next economic move```"
+                footer_text = "⚡ The cosmic economy respects time • Steady progress wins! ⚡"
+
+            embed = discord.Embed(
+                title=title,
+                description=description,
+                color=0xFF6B47)
+
+            embed.add_field(
+                name="🔄 **Cooldown Active**",
+                value=f"```You can use {command_name} again in {time_str}```",
+                inline=False)
+
+            embed.add_field(
+                name="🎯 **Why the Wait?**",
+                value=why_wait,
+                inline=False)
+
+            embed.add_field(
+                name="🌟 **What to Do?**",
+                value=suggestions,
+                inline=False)
+
+            embed.set_footer(text=footer_text)
+            await ctx.send(embed=embed, delete_after=30)
+        else:
+            # Let other errors bubble up to the global handler
+            raise error
 
 
 async def setup(bot):

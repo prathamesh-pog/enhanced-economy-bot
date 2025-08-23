@@ -15,6 +15,46 @@ class GamblingCog(commands.Cog):
         self.bot = bot
         self.db = bot.db
 
+    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+        """Handle cooldown errors for gambling commands."""
+        if isinstance(error, commands.CommandOnCooldown):
+            # Format time remaining
+            remaining_time = error.retry_after
+            if remaining_time < 60:
+                time_str = f"{int(remaining_time)} seconds"
+            else:
+                minutes = int(remaining_time // 60)
+                seconds = int(remaining_time % 60)
+                time_str = f"{minutes} minutes and {seconds} seconds"
+
+            embed = discord.Embed(
+                title="⏰🎰 **COSMIC GAMBLING COOLDOWN** 🎰⏰",
+                description="```The cosmic forces need time to recharge your gambling energy!```",
+                color=0xFF6B47)
+
+            embed.add_field(
+                name="🔄 **Cooldown Active**",
+                value=f"```You can gamble again in {time_str}```",
+                inline=False)
+
+            embed.add_field(
+                name="🎯 **Why the Wait?**",
+                value="```Gambling commands have a 60-second cooldown to prevent spam and ensure fair cosmic energy distribution!```",
+                inline=False)
+
+            embed.add_field(
+                name="🌟 **What to Do?**",
+                value="```• Use other commands while waiting\n• Plan your next cosmic wager\n• Check your balance with !bal```",
+                inline=False)
+
+            embed.set_footer(
+                text="🎰 The cosmic casino respects time • Patience brings greater rewards! 🎰")
+
+            await ctx.send(embed=embed, delete_after=30)
+        else:
+            # Let other errors bubble up to the global handler
+            raise error
+
     @commands.command(name='coinflip', aliases=['cf'])
     @commands.cooldown(1, 60, commands.BucketType.user)
     @commands.guild_only()
