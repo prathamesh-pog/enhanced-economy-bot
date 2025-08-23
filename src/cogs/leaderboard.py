@@ -25,10 +25,6 @@ class LeaderboardCog(commands.Cog):
             description="```The most legendary cultivators in the realm!```",
             color=0xFFD700)
 
-        medal_emojis = [
-            "🥇", "🥈", "🥉", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟"
-        ]
-
         leaderboard_text = ""
         total_wealth = 0
         for i, user_data in enumerate(top_users[:10]):
@@ -37,18 +33,8 @@ class LeaderboardCog(commands.Cog):
             balance = int(user_data.get('balance', 0))
             total_wealth += balance
 
-            # Add special titles for top 3
-            if i == 0:
-                title = "👑 **COSMIC EMPEROR**"
-            elif i == 1:
-                title = "🌟 **STELLAR SOVEREIGN**"
-            elif i == 2:
-                title = "⚡ **VOID MASTER**"
-            else:
-                title = "💫 **Elite Cultivator**"
-
-            leaderboard_text += "{} {} **{}** - `{:,}` SS\n".format(
-                medal_emojis[i], title, username, balance)
+            leaderboard_text += "**{}. {}** - `{:,}` SS\n".format(
+                i + 1, username, balance)
 
         if not leaderboard_text:
             leaderboard_text = "``````"
@@ -82,8 +68,6 @@ class LeaderboardCog(commands.Cog):
             "```The cosmic energies reveal the most fortunate souls!```",
             color=0x00FF7F)
 
-        medal_emojis = ["🌟", "⚡", "💫", "✨", "🔥", "💎", "🌙", "☄️", "🌈", "⭐"]
-
         energy_text = ""
         total_sp = 0
         highest_sp = 0
@@ -96,16 +80,9 @@ class LeaderboardCog(commands.Cog):
 
             if i == 0:
                 highest_sp = spirit_points
-                cosmic_title = "🌟 **COSMIC ENERGY SAGE**"
-            elif i == 1:
-                cosmic_title = "⚡ **LIGHTNING CONDUCTOR**"
-            elif i == 2:
-                cosmic_title = "💫 **STELLAR CHANNELER**"
-            else:
-                cosmic_title = "✨ **Energy Adept**"
 
-            energy_text += "{} {} **{}** - `{:,}` SP\n".format(
-                medal_emojis[i], cosmic_title, username, spirit_points)
+            energy_text += "**{}. {}** - `{:,}` SP\n".format(
+                i + 1, username, spirit_points)
 
         if not energy_text:
             energy_text = "``````"
@@ -147,8 +124,6 @@ class LeaderboardCog(commands.Cog):
             "```The darkness hungers and these souls have fed it well...```",
             color=0x8B0000)
 
-        medal_emojis = ["💀", "🌑", "💸", "⚫", "🕳️", "🌚", "⚰️", "🗿", "💔", "🔮"]
-
         tribute_text = ""
         total_lost = 0
         highest_loss = 0
@@ -161,16 +136,9 @@ class LeaderboardCog(commands.Cog):
 
             if i == 0:
                 highest_loss = losses
-                void_title = "💀 **VOID CHAMPION**"
-            elif i == 1:
-                void_title = "🌑 **DARKNESS BEARER**"
-            elif i == 2:
-                void_title = "💸 **TRIBUTE MASTER**"
-            else:
-                void_title = "⚫ **Void Servant**"
 
-            tribute_text += "{} {} **{}** - `{:,}` SP lost\n".format(
-                medal_emojis[i], void_title, username, losses)
+            tribute_text += "**{}. {}** - `{:,}` SP lost\n".format(
+                i + 1, username, losses)
 
         if not tribute_text:
             tribute_text = "``````"
