@@ -1,7 +1,7 @@
 """Enhanced configuration management using Pydantic v2 for type safety."""
 
 import os
-from typing import Optional, List
+from typing import Optional, List, Dict
 from pydantic import BaseModel, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
