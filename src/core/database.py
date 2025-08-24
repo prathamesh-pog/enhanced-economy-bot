@@ -92,6 +92,15 @@ class DatabaseManager:
                     )
                 '''))
 
+                # Create table for name change card ownership
+                await conn.execute(
+                    text('''
+                    CREATE TABLE IF NOT EXISTS name_change_card_ownership (
+                        user_id INTEGER PRIMARY KEY,
+                        purchased_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                '''))
+
             self.logger.info("✅ Database initialized successfully")
 
         except Exception as e:
@@ -406,8 +415,7 @@ class DatabaseManager:
                 } for row in rows if len(row) >= 4]
         except Exception as e:
             self.logger.error(
-                f"❌ Error getting gambling stats for month {month} ordered by {order_by}: {e}"
-            )
+                f"❌ Error getting gambling stats for month {month} ordered by {order_by}: {e}")
             return []
 
     # ===== NAME CHANGE FUNCTIONS =====
@@ -633,4 +641,41 @@ class DatabaseManager:
                 return True
         except Exception as e:
             self.logger.error(f"❌ Batch user update failed: {e}")
+            return False
+
+    # ===== NAME CHANGE CARD OWNERSHIP FUNCTIONS =====
+    async def add_name_change_card_ownership(self, user_id: int) -> bool:
+        """Add name change card ownership for user."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('INSERT OR REPLACE INTO name_change_card_ownership (user_id, purchased_at) VALUES (:user_id, :purchased_at)'),
+                    {'user_id': user_id, 'purchased_at': datetime.now(timezone.utc).isoformat()})
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error adding name change card ownership: {e}")
+            return False
+
+    async def has_name_change_card(self, user_id: int) -> bool:
+        """Check if user owns a name change card."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT user_id FROM name_change_card_ownership WHERE user_id = :user_id'),
+                    {'user_id': user_id})
+                return result.fetchone() is not None
+        except Exception as e:
+            self.logger.error(f"❌ Error checking name change card ownership: {e}")
+            return False
+
+    async def remove_name_change_card_ownership(self, user_id: int) -> bool:
+        """Remove name change card ownership (if implementing single-use cards)."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('DELETE FROM name_change_card_ownership WHERE user_id = :user_id'),
+                    {'user_id': user_id})
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error removing name change card ownership: {e}")
             return False

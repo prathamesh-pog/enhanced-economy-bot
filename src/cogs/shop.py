@@ -276,6 +276,30 @@ class ShopCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
+        # Check if user has purchased a name change card
+        user_data = await self.bot.db.get_user(ctx.author.id)
+        has_name_change_card = await self.bot.db.has_name_change_card(ctx.author.id)
+        
+        if not has_name_change_card:
+            embed = discord.Embed(
+                title="🚫🃏 **NO NAME CHANGE CARD DETECTED** 🃏🚫",
+                description="```You need to purchase a name change card first!```",
+                color=0xFF6347)
+            
+            embed.add_field(
+                name="🛒 **ACQUIRE NAME MAGIC**",
+                value="```Use !shop to purchase name change card\nCost: 10,000 SS for reality-bending power```",
+                inline=False)
+                
+            embed.add_field(
+                name="🔮 **CARD BENEFITS**",
+                value="```• Change anyone's nickname with !usename\n• Reality-bending name magic\n• 2-day transformation duration```",
+                inline=False)
+                
+            embed.set_footer(text="🃏 Name magic requires cosmic investment • Visit the shop! 🃏")
+            await ctx.send(embed=embed)
+            return
+
         # Epic validation checks
         if len(nickname) > 32:
             embed = discord.Embed(
@@ -528,7 +552,8 @@ class ShopCog(commands.Cog):
                 return await self._handle_hmw_role_purchase(ctx, user_data)
 
             elif item_key == "name_change_card":
-                return True, "Reality-bending name magic card added to your cosmic arsenal - use !usename to reshape others"
+                success = await self.bot.db.add_name_change_card_ownership(ctx.author.id)
+                return success, "Reality-bending name magic card added to your cosmic arsenal - use !usename to reshape others" if success else "Failed to bind the name change card to your cosmic essence"
 
         except Exception as e:
             return False, "Cosmic interference detected: {}".format(str(e))
