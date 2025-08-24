@@ -101,6 +101,15 @@ class DatabaseManager:
                     )
                 '''))
 
+                # Create table for nickname lock ownership
+                await conn.execute(
+                    text('''
+                    CREATE TABLE IF NOT EXISTS nickname_lock_ownership (
+                        user_id INTEGER PRIMARY KEY,
+                        purchased_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                '''))
+
             self.logger.info("✅ Database initialized successfully")
 
         except Exception as e:
@@ -197,8 +206,44 @@ class DatabaseManager:
             session.add(transaction)
 
     # ===== NICKNAME LOCK FUNCTIONS =====
+    async def add_nickname_lock_ownership(self, user_id: int) -> bool:
+        """Add nickname lock ownership for user (purchase from shop)."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('INSERT OR REPLACE INTO nickname_lock_ownership (user_id, purchased_at) VALUES (:user_id, :purchased_at)'),
+                    {'user_id': user_id, 'purchased_at': datetime.now(timezone.utc).isoformat()})
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error adding nickname lock ownership: {e}")
+            return False
+
+    async def has_nickname_lock_item(self, user_id: int) -> bool:
+        """Check if user owns a nickname lock item."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text('SELECT user_id FROM nickname_lock_ownership WHERE user_id = :user_id'),
+                    {'user_id': user_id})
+                return result.fetchone() is not None
+        except Exception as e:
+            self.logger.error(f"❌ Error checking nickname lock ownership: {e}")
+            return False
+
+    async def remove_nickname_lock_ownership(self, user_id: int) -> bool:
+        """Remove nickname lock ownership (consume the item)."""
+        try:
+            async with self.get_session() as session:
+                await session.execute(
+                    text('DELETE FROM nickname_lock_ownership WHERE user_id = :user_id'),
+                    {'user_id': user_id})
+                return True
+        except Exception as e:
+            self.logger.error(f"❌ Error removing nickname lock ownership: {e}")
+            return False
+
     async def add_nickname_lock(self, user_id: int, duration_hours: int = 24*7) -> bool:
-        """Add nickname lock for user with a duration."""
+        """Add active nickname lock protection with a duration (used when !lockname is executed)."""
         expires_at = datetime.now(timezone.utc) + timedelta(hours=duration_hours)
         try:
             async with self.get_session() as session:

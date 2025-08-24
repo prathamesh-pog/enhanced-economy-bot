@@ -482,22 +482,22 @@ class ShopCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
-        # Check if user has an active nickname lock
-        has_lock = await self.bot.db.is_nickname_locked(ctx.author.id)
-        if not has_lock:
+        # Check if user owns a nickname lock item
+        has_lock_item = await self.bot.db.has_nickname_lock_item(ctx.author.id)
+        if not has_lock_item:
             embed = discord.Embed(
-                title="🚫🔒 **NO NICKNAME PROTECTION ACTIVE** 🔒🚫",
-                description="```You need to purchase nickname protection first!```",
+                title="🚫🔒 **NO NICKNAME LOCK ITEM** 🔒🚫",
+                description="```You need to purchase a nickname lock first!```",
                 color=0xFF6347)
 
             embed.add_field(
-                name="🛒 **ACQUIRE PROTECTION**",
-                value="```Use !shop to purchase nickname lock\nCost: 5,000 SS for 1-week protection```",
+                name="🛒 **ACQUIRE NICKNAME LOCK**",
+                value="```Use !shop to purchase nickname lock\nCost: 5,000 SS for 1-week protection item```",
                 inline=False)
 
             embed.add_field(
-                name="🔮 **PROTECTION BENEFITS**",
-                value="```• Lock your own nickname with !lockname\n• Prevent others from changing it\n• 1-week cosmic protection```",
+                name="🔮 **LOCK BENEFITS**",
+                value="```• Single-use protection item\n• Activate with !lockname command\n• 1-week immunity from name changes```",
                 inline=False)
 
             embed.set_footer(text="🛡️ Cosmic protection requires investment • Visit the shop! 🛡️")
@@ -538,9 +538,13 @@ class ShopCog(commands.Cog):
                 nick=nickname,
                 reason="🔒 Self-nickname locked by cosmic protection • {}".format(ctx.author))
 
+            # Activate nickname protection for 1 week and consume the lock item
+            await self.bot.db.add_nickname_lock(ctx.author.id, duration_hours=168)
+            await self.bot.db.remove_nickname_lock_ownership(ctx.author.id)
+
             embed = discord.Embed(
                 title="🔒✨ **COSMIC SELF-PROTECTION ACTIVATED** ✨🔒",
-                description="```Your identity is now locked in the cosmic fabric!```",
+                description="```Your identity is now locked in the cosmic fabric for 1 week!```",
                 color=0x4169E1)
 
             embed.add_field(
@@ -557,7 +561,7 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="🛡️ **PROTECTION STATUS**",
-                value="```🔒 Self-locked and protected\n⚡ Immune to !usename attacks```",
+                value="```🔒 Self-locked and protected for 1 week\n⚡ Immune to !usename attacks\n🗓️ Lock expires automatically```",
                 inline=True)
 
             embed.add_field(
@@ -597,9 +601,9 @@ class ShopCog(commands.Cog):
         """Handle specific item purchase logic with epic flair."""
         try:
             if item_key == "nickname_lock":
-                # Set expiration for 1 week (168 hours)
-                success = await self.bot.db.add_nickname_lock(ctx.author.id, duration_hours=168)
-                return success, "1-week nickname protection activated - your identity is temporarily reality-locked" if success else "Failed to bind your name to the cosmic fabric"
+                # Add nickname lock to user's inventory (not activated yet)
+                success = await self.bot.db.add_nickname_lock_ownership(ctx.author.id)
+                return success, "Nickname lock acquired - use !lockname to activate 1-week protection" if success else "Failed to bind the nickname lock to your cosmic essence"
 
             elif item_key == "temp_admin":
                 return await self._handle_temp_admin_purchase(ctx, user_data)
