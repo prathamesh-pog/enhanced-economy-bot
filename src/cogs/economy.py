@@ -84,7 +84,7 @@ class EconomyCog(commands.Cog):
                         inline=False)
 
                     embed.add_field(
-                        name="💎 **Next Reward**",
+                        name="<:daoCoins:1393842620324642826> **NEXT REWARD**",
                         value="```300+ Spirit Points waiting!```",
                         inline=True)
 
@@ -236,11 +236,11 @@ class EconomyCog(commands.Cog):
         spirit_points = getattr(user, 'spirit_points', 0) or 0
         total_wealth = balance + spirit_points
 
-        embed.add_field(name="🪙 **SPIRIT STONES**",
+        embed.add_field(name="<:daoCoins:1393842620324642826> **SPIRIT STONES**",
                         value="`{:,} SS`".format(balance),
                         inline=True)
 
-        embed.add_field(name="🪙 **SPIRIT POINTS**",
+        embed.add_field(name="<:daoCoins:1393842620324642826> **SPIRIT POINTS**",
                         value="`{:,} SP`".format(spirit_points),
                         inline=True)
 
@@ -326,7 +326,7 @@ class EconomyCog(commands.Cog):
             description="```Witness the accumulated crystallized power!```",
             color=tier_color)
 
-        embed.add_field(name="🪙 **CRYSTALLIZED WEALTH**",
+        embed.add_field(name="<:daoCoins:1393842620324642826> **CRYSTALLIZED WEALTH**",
                         value="`{:,} Spirit Stones`".format(balance),
                         inline=True)
 
@@ -416,7 +416,7 @@ class EconomyCog(commands.Cog):
             description="```Feel the raw cosmic energy pulsing within!```",
             color=tier_color)
 
-        embed.add_field(name="⚡ **RAW COSMIC ENERGY**",
+        embed.add_field(name="<:daoCoins:1393842620324642826> **RAW COSMIC ENERGY**",
                         value="`{:,} Spirit Points`".format(sp),
                         inline=True)
 

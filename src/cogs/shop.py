@@ -24,7 +24,7 @@ class ShopCog(commands.Cog):
             },
             "hmw_role": {
                 "price": 50000,
-                "desc": "💎 Prestigious HMW status",
+                "desc": "<:daoCoins:1393842620324642826> Prestigious HMW status",
                 "emoji": "🌟"
             },
             "name_change_card": {

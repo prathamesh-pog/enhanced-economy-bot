@@ -326,48 +326,78 @@ class UtilityCog(commands.Cog):
                     "💀 The void whispers of non-existence • Seek valid cosmic powers! 💀"
                 )
         else:
-            # Show general help
+            # Show comprehensive help with organized sections
             embed = discord.Embed(
-                title="📖🌟 **LEGENDARY SPIRIT BOT COSMIC GRIMOIRE** 🌟📖",
-                description=
-                "```Master these legendary commands to reshape digital reality!```",
-                color=0x4169E1)
+                title="📖✨ **SPIRIT BOT COMMAND GUIDE** ✨📖",
+                description="Master these commands to unlock cosmic power!",
+                color=0x8A2BE2)
 
-            embed.add_field(name="💰 **WEALTH & PROSPERITY MAGIC**",
-                            value="```!bal, !daily, !give, !richest```",
-                            inline=True)
+            # Economy Commands Section
+            economy_commands = (
+                "```!daily - Claim daily SP (300-400 based on roles)\n"
+                "!ssbal [@user] - Check Spirit Stones balance\n"
+                "!spbal [@user] - Check Spirit Points balance\n"
+                "!exchange <amount|all> - Convert SP to SS (1:1)\n"
+                "!top - View SS leaderboard (top 10)```"
+            )
+            embed.add_field(name="<:daoCoins:1393842620324642826> **ECONOMY COMMANDS**",
+                            value=economy_commands,
+                            inline=False)
 
-            embed.add_field(name="🎮 **FATE & FORTUNE RITUALS**",
-                            value="```!gamble, !roulette, !slots, !lucky```",
-                            inline=True)
+            # Gambling Commands Section
+            gambling_commands = (
+                "```!coinflip <heads|tails> <amount|all> - Bet SP on coinflip\n"
+                "!lucky - View top 10 SP holders and total energy\n"
+                "!unlucky - View top 10 biggest losers this month\n"
+                "!lose [@user] - Check monthly gambling losses```"
+            )
+            embed.add_field(name="🎰 **GAMBLING COMMANDS**",
+                            value=gambling_commands,
+                            inline=False)
 
-            embed.add_field(name="🛒 **COSMIC MARKETPLACE**",
-                            value="```!shop, !buy, !usename```",
-                            inline=True)
+            # Shop Commands Section
+            shop_commands = (
+                "```!shop - View available items\n"
+                "!buy <item> - Purchase shop items\n"
+                "   1. nickname_lock (5,000 SS)\n"
+                "   2. temp_admin (25,000 SS)\n"
+                "   3. hmw_role (50,000 SS)\n"
+                "   4. name_change_card (10,000 SS)\n"
+                "!usename @user \"new nickname\" - Use name change card```"
+            )
+            embed.add_field(name="🛒 **SHOP COMMANDS**",
+                            value=shop_commands,
+                            inline=False)
 
-            embed.add_field(name="🔧 **DIVINE ADMINISTRATION**",
-                            value="```!backup, !restore, !forceconvert```",
-                            inline=True)
+            # Admin Commands Section
+            admin_commands = (
+                "```!givess <@user> <amount> - Grant Spirit Stones\n"
+                "!takess <@user> <amount> - Remove Spirit Stones\n"
+                "!sendsp <@user> <amount> - Grant Spirit Points (Owner Only)```"
+            )
+            embed.add_field(name="👑 **ADMIN COMMANDS**",
+                            value=admin_commands,
+                            inline=False)
 
-            embed.add_field(name="🛠️ **COSMIC UTILITIES**",
-                            value="```!ping, !info, !uptime, !help```",
-                            inline=True)
+            # Daily Rewards Section
+            daily_rewards = (
+                "```Standard: 300 SP\n"
+                "Booster: 350 SP (+50)\n"
+                "HMW: 350 SP (+50)\n"
+                "Admin: 400 SP (+100)\n"
+                "Streak Bonus: 2x reward at 5-day streak```"
+            )
+            embed.add_field(name="⚡ **DAILY REWARDS**",
+                            value=daily_rewards,
+                            inline=False)
 
             embed.add_field(
-                name="❓ **SEEK DEEPER KNOWLEDGE?**",
-                value=
-                "```Use !help <command> for detailed cosmic analysis of any specific power!```",
-                inline=False)
-
-            embed.add_field(
-                name="🔮 **COSMIC WISDOM ARCHIVE**",
-                value=
-                "```• Economy commands grant cosmic wealth\n• Gambling bends fate itself\n• Shop items grant legendary abilities\n• Admin commands reshape reality```",
+                name="🌟 Master the commands, master your destiny",
+                value="• help",
                 inline=False)
 
             embed.set_footer(
-                text=
-                "📖 The cosmic grimoire reveals all • Master these powers to reshape reality! 📖"
+                text="📖 Your cosmic journey awaits • Use commands wisely! 📖"
             )
 
         await ctx.send(embed=embed)
