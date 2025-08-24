@@ -402,6 +402,9 @@ class ShopCog(commands.Cog):
                                                    original_nick, nickname,
                                                    expires_at, ctx.guild.id)
 
+            # Remove the name change card after successful use (single-use item)
+            await self.bot.db.remove_name_change_card_ownership(ctx.author.id)
+
             embed = discord.Embed(
                 title="🃏✨ **REALITY-BENDING NAME MAGIC UNLEASHED** ✨🃏",
                 description=
@@ -594,9 +597,8 @@ class ShopCog(commands.Cog):
         """Handle specific item purchase logic with epic flair."""
         try:
             if item_key == "nickname_lock":
-                # Set expiration for 1 week
-                expires_at = (datetime.now(timezone.utc) + timedelta(weeks=1)).isoformat()
-                success = await self.bot.db.add_nickname_lock_with_expiry(ctx.author.id, expires_at)
+                # Set expiration for 1 week (168 hours)
+                success = await self.bot.db.add_nickname_lock(ctx.author.id, duration_hours=168)
                 return success, "1-week nickname protection activated - your identity is temporarily reality-locked" if success else "Failed to bind your name to the cosmic fabric"
 
             elif item_key == "temp_admin":
