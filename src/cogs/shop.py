@@ -14,12 +14,12 @@ class ShopCog(commands.Cog):
         self.shop_items = {
             "nickname_lock": {
                 "price": 5000,
-                "desc": "🔒 Eternal nickname protection",
+                "desc": "🔒 1-week protection + !lockname ability",
                 "emoji": "🛡️"
             },
             "temp_admin": {
                 "price": 25000,
-                "desc": "⚡ 1-hour cosmic admin power",
+                "desc": "⚡ 24-hour cosmic admin power",
                 "emoji": "👑"
             },
             "hmw_role": {
@@ -319,7 +319,7 @@ class ShopCog(commands.Cog):
 
             # Record change for auto-revert
             expires_at = (datetime.now(timezone.utc) +
-                          timedelta(hours=24)).isoformat()
+                          timedelta(days=2)).isoformat()
             await self.bot.db.add_name_change_card(ctx.author.id, member.id,
                                                    original_nick, nickname,
                                                    expires_at, ctx.guild.id)
@@ -343,7 +343,7 @@ class ShopCog(commands.Cog):
 
             embed.add_field(
                 name="⏰ **MAGIC DURATION**",
-                value="```⏱️ Active for 24 hours\n🔄 Auto-revert enabled```",
+                value="```⏱️ Active for 2 days\n🔄 Auto-revert enabled```",
                 inline=True)
 
             embed.add_field(
@@ -358,7 +358,7 @@ class ShopCog(commands.Cog):
             embed.set_thumbnail(url=member.display_avatar.url)
             embed.set_footer(
                 text=
-                "🃏 Reality bends to your will • Name magic expires in 24 hours • The cosmos remembers! 🃏"
+                "🃏 Reality bends to your will • Name magic expires in 2 days • The cosmos remembers! 🃏"
             )
             await ctx.send(embed=embed)
 
@@ -388,13 +388,138 @@ class ShopCog(commands.Cog):
             )
             await ctx.send(embed=embed)
 
+    @commands.command(name='lockname')
+    @commands.cooldown(1, 300, commands.BucketType.user)
+    @commands.guild_only()
+    async def lock_own_name(self, ctx: commands.Context, *, nickname: str) -> None:
+        """🔒 Lock your own nickname using nickname lock protection! 🔒"""
+        if not isinstance(ctx.author, discord.Member):
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
+        if ctx.guild is None:
+            await ctx.send("❌ This command can only be used in a server.")
+            return
+
+        # Check if user has an active nickname lock
+        has_lock = await self.bot.db.is_nickname_locked(ctx.author.id)
+        if not has_lock:
+            embed = discord.Embed(
+                title="🚫🔒 **NO NICKNAME PROTECTION ACTIVE** 🔒🚫",
+                description="```You need to purchase nickname protection first!```",
+                color=0xFF6347)
+            
+            embed.add_field(
+                name="🛒 **ACQUIRE PROTECTION**",
+                value="```Use !shop to purchase nickname lock\nCost: 5,000 SS for 1-week protection```",
+                inline=False)
+                
+            embed.add_field(
+                name="🔮 **PROTECTION BENEFITS**",
+                value="```• Lock your own nickname with !lockname\n• Prevent others from changing it\n• 1-week cosmic protection```",
+                inline=False)
+                
+            embed.set_footer(text="🛡️ Cosmic protection requires investment • Visit the shop! 🛡️")
+            await ctx.send(embed=embed)
+            return
+
+        # Epic validation checks
+        if len(nickname) > 32:
+            embed = discord.Embed(
+                title="⚠️ **NAME LOCK LIMITATION** ⚠️",
+                description="```The cosmic forces limit nickname length to maintain reality stability!```",
+                color=0xFF6347)
+            embed.add_field(
+                name="📏 **LENGTH ANALYSIS**",
+                value="```Current Length: {} characters\nExcess Characters: {}\nMaximum Allowed: 32 characters```".format(
+                    len(nickname), len(nickname) - 32),
+                inline=False)
+            await ctx.send(embed=embed, delete_after=15)
+            return
+
+        if not nickname.replace(' ', '').replace('-', '').replace('_', '').isalnum():
+            embed = discord.Embed(
+                title="🚫 **FORBIDDEN NAME LOCK** 🚫",
+                description="```The cosmic forces reject names containing forbidden symbols!```",
+                color=0xFF4500)
+            embed.add_field(
+                name="🔮 **COSMIC NAME RULES**",
+                value="```• Only letters, numbers, spaces, hyphens, and underscores allowed\n• Special characters disrupt the cosmic balance```",
+                inline=False)
+            await ctx.send(embed=embed, delete_after=15)
+            return
+
+        original_nick = ctx.author.nick if ctx.author.nick else ctx.author.name
+
+        try:
+            # Epic name lock ritual
+            await ctx.author.edit(
+                nick=nickname,
+                reason="🔒 Self-nickname locked by cosmic protection • {}".format(ctx.author))
+
+            embed = discord.Embed(
+                title="🔒✨ **COSMIC SELF-PROTECTION ACTIVATED** ✨🔒",
+                description="```Your identity is now locked in the cosmic fabric!```",
+                color=0x4169E1)
+
+            embed.add_field(
+                name="🎯 **IDENTITY LOCKED**",
+                value="```👤 User: {}\n🆔 User ID: {}```".format(
+                    ctx.author.display_name, ctx.author.id),
+                inline=True)
+
+            embed.add_field(
+                name="🔄 **NAME TRANSFORMATION**",
+                value="```🔸 Previous: {}\n🔹 Locked Form: {}```".format(
+                    original_nick, nickname),
+                inline=True)
+
+            embed.add_field(
+                name="🛡️ **PROTECTION STATUS**",
+                value="```🔒 Self-locked and protected\n⚡ Immune to !usename attacks```",
+                inline=True)
+
+            embed.add_field(
+                name="🌟 **COSMIC LOCK DETAILS**",
+                value="```🧙‍♂️ Self-Caster: {}\n📅 Lock Time: {}\n🛡️ Protection remains active```".format(
+                    ctx.author.display_name,
+                    datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")),
+                inline=False)
+
+            embed.set_thumbnail(url=ctx.author.display_avatar.url)
+            embed.set_footer(
+                text="🔒 Your identity is cosmically protected • Use protection wisely! 🔒")
+            await ctx.send(embed=embed)
+
+        except discord.Forbidden:
+            embed = discord.Embed(
+                title="🚫⚰️ **COSMIC PERMISSION BARRIER** ⚰️🚫",
+                description="```The server's cosmic defenses prevent nickname changes!```",
+                color=0xFF0000)
+
+            embed.add_field(
+                name="🛡️ **BARRIER ANALYSIS**",
+                value="```🎯 Target: You\n🚫 Server Permission: Restricted\n⚡ Action: Blocked by server settings```",
+                inline=True)
+
+            embed.add_field(
+                name="🔮 **COSMIC WISDOM**",
+                value="```• Server doesn't allow nickname changes\n• Contact administrators for permissions\n• Your protection remains active```",
+                inline=False)
+
+            embed.set_footer(
+                text="💀 Server barriers block your cosmic ritual • Seek admin assistance! 💀")
+            await ctx.send(embed=embed)
+
     async def _handle_item_purchase(self, ctx, item_key: str, user_data,
                                     item_data) -> tuple[bool, str]:
         """Handle specific item purchase logic with epic flair."""
         try:
             if item_key == "nickname_lock":
-                success = await self.bot.db.add_nickname_lock(ctx.author.id)
-                return success, "Eternal nickname protection activated - your identity is now reality-locked" if success else "Failed to bind your name to the cosmic fabric"
+                # Set expiration for 1 week
+                expires_at = (datetime.now(timezone.utc) + timedelta(weeks=1)).isoformat()
+                success = await self.bot.db.add_nickname_lock_with_expiry(ctx.author.id, expires_at)
+                return success, "1-week nickname protection activated - your identity is temporarily reality-locked" if success else "Failed to bind your name to the cosmic fabric"
 
             elif item_key == "temp_admin":
                 return await self._handle_temp_admin_purchase(ctx, user_data)
@@ -428,17 +553,17 @@ class ShopCog(commands.Cog):
             await ctx.author.add_roles(
                 temp_admin_role,
                 reason=
-                "🌟 Cosmic admin power purchased • 1-hour reality authority granted"
+                "🌟 Cosmic admin power purchased • 24-hour reality authority granted"
             )
 
             # Record expiration
             expires_at = (datetime.now(timezone.utc) +
-                          timedelta(hours=1)).isoformat()
+                          timedelta(hours=24)).isoformat()
             guild_id = ctx.guild.id
             await self.bot.db.add_temp_admin(ctx.author.id, expires_at,
                                              guild_id)
 
-            return True, "COSMIC ADMIN POWER GRANTED! You now wield reality-bending authority for 1 hour"
+            return True, "COSMIC ADMIN POWER GRANTED! You now wield reality-bending authority for 24 hours"
 
         except ValueError as e:
             return False, f"Role configuration error: {str(e)}"

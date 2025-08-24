@@ -63,7 +63,8 @@ class DatabaseManager:
                     text('''
                     CREATE TABLE IF NOT EXISTS nickname_locks (
                         user_id INTEGER PRIMARY KEY,
-                        locked_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        expires_at TIMESTAMP NULL
                     )
                 '''))
 
@@ -184,17 +185,18 @@ class DatabaseManager:
             session.add(transaction)
 
     # ===== NICKNAME LOCK FUNCTIONS =====
-    async def add_nickname_lock(self, user_id: int) -> bool:
-        """Add nickname lock for user."""
+    async def add_nickname_lock(self, user_id: int, duration_hours: int = 24*7) -> bool:
+        """Add nickname lock for user with a duration."""
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=duration_hours)
         try:
             async with self.get_session() as session:
                 await session.execute(
                     text(
-                        'INSERT OR REPLACE INTO nickname_locks (user_id) VALUES (:user_id)'
-                    ), {'user_id': user_id})
+                        'INSERT OR REPLACE INTO nickname_locks (user_id, expires_at) VALUES (:user_id, :expires_at)'
+                    ), {'user_id': user_id, 'expires_at': expires_at.isoformat()})
                 return True
         except Exception as e:
-            self.logger.error(f"❌ Error adding nickname lock: {e}")
+            self.logger.error(f"❌ Error adding nickname lock for user {user_id}: {e}")
             return False
 
     async def remove_nickname_lock(self, user_id: int) -> bool:
@@ -211,16 +213,40 @@ class DatabaseManager:
             return False
 
     async def is_nickname_locked(self, user_id: int) -> bool:
-        """Check if user has nickname lock."""
+        """Check if user has nickname lock and if it's still active."""
         try:
             async with self.get_session() as session:
                 result = await session.execute(
                     text(
-                        'SELECT user_id FROM nickname_locks WHERE user_id = :user_id'
+                        'SELECT user_id, expires_at FROM nickname_locks WHERE user_id = :user_id'
                     ), {'user_id': user_id})
-                return result.fetchone() is not None
-        except Exception:
+                lock_info = result.fetchone()
+                if lock_info:
+                    user_id, expires_at_str = lock_info
+                    if expires_at_str:
+                        expires_at = datetime.fromisoformat(expires_at_str)
+                        return datetime.now(timezone.utc) < expires_at
+                    else: # If expires_at is NULL, it means it's a permanent lock or not yet set properly
+                        return True # Consider it locked if no expiry is set
+                return False
+        except Exception as e:
+            self.logger.error(f"❌ Error checking nickname lock for user {user_id}: {e}")
             return False
+
+    async def get_expired_nickname_locks(self) -> List[int]:
+        """Get all expired nickname locks."""
+        try:
+            async with self.get_session() as session:
+                result = await session.execute(
+                    text(
+                        'SELECT user_id FROM nickname_locks WHERE expires_at IS NOT NULL AND expires_at < :now'
+                    ), {'now': datetime.now(timezone.utc).isoformat()})
+                rows = result.fetchall()
+                return [int(row[0]) for row in rows if len(row) >= 1]
+        except Exception as e:
+            self.logger.error(f"❌ Error getting expired nickname locks: {e}")
+            return []
+
 
     # ===== TEMP ADMIN FUNCTIONS =====
     async def add_temp_admin(self, user_id: int, expires_at: str,

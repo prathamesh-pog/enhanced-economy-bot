@@ -125,8 +125,11 @@ class BackgroundTasks:
                 except Exception as e:
                     logger.error(f"❌ Error reverting name {target_id}: {e}")
 
-            if admin_cleanup_count > 0 or name_cleanup_count > 0:
-                logger.info(f"✅ Cleanup complete: {admin_cleanup_count} admins, {name_cleanup_count} names")
+            # Clean up expired nickname locks
+            nickname_lock_cleanup_count = await self.db.cleanup_expired_nickname_locks()
+
+            if admin_cleanup_count > 0 or name_cleanup_count > 0 or nickname_lock_cleanup_count > 0:
+                logger.info(f"✅ Cleanup complete: {admin_cleanup_count} admins, {name_cleanup_count} names, {nickname_lock_cleanup_count} nickname locks")
 
             self.task_failures['cleanup_expired_items'] = 0
 
