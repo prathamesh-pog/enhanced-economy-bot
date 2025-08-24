@@ -170,7 +170,7 @@ class ShopCog(commands.Cog):
                 color=0xFF6347)
 
             embed.add_field(
-                name="💎 **FINANCIAL ANALYSIS**",
+                name="<:daoCoins:1393842620324642826> **FINANCIAL ANALYSIS**",
                 value=
                 "```{} Artifact: {}\n💰 Required: {:,} SS\n💳 Available: {:,} SS\n💸 Shortage: {:,} SS```"
                 .format(item_data['emoji'], item_name, item_data["price"],
@@ -185,7 +185,7 @@ class ShopCog(commands.Cog):
 
             embed.set_footer(
                 text=
-                "💎 Accumulate more cosmic wealth to claim legendary artifacts! 💎"
+                "<:daoCoins:1393842620324642826> Accumulate more cosmic wealth to claim legendary artifacts! <:daoCoins:1393842620324642826>"
             )
             await ctx.send(embed=embed)
             return

@@ -59,12 +59,13 @@ class LeaderboardCog(commands.Cog):
     @commands.command(name='lucky')
     @commands.cooldown(1, 10, commands.BucketType.guild)
     async def lucky_players(self, ctx: commands.Context) -> None:
-        """🍀 Top Spirit Points holders in the realm! 🍀"""
+        """🍀 Cosmic fortune reading of the energy masters! 🍀"""
         sp_leaders = await self.db.get_leaderboard('spirit_points', 10)
 
         embed = discord.Embed(
-            title="🍀✨ **SPIRIT ENERGY MASTERS** ✨🍀",
-            description="**The most spiritually enlightened cultivators in our realm!**",
+            title="🍀✨ **COSMIC FORTUNE CELESTIALS** ✨🍀",
+            description=
+            "```The universe reveals its most blessed energy cultivators!```",
             color=0x00FF7F)
 
         energy_text = ""
@@ -73,101 +74,79 @@ class LeaderboardCog(commands.Cog):
 
         for i, user_data in enumerate(sp_leaders[:10]):
             user = self.bot.get_user(int(user_data['user_id']))
-            username = user.display_name if user else "Unknown Cultivator"
+            username = user.display_name if user else "Blessed Wanderer"
             spirit_points = int(user_data.get('spirit_points', 0))
             total_sp += spirit_points
 
             if i == 0:
                 highest_sp = spirit_points
 
-            # Add rank emojis for top 3
-            if i == 0:
-                rank_emoji = "🥇"
-            elif i == 1:
-                rank_emoji = "🥈"
-            elif i == 2:
-                rank_emoji = "🥉"
-            else:
-                rank_emoji = f"{i + 1}."
-
-            energy_text += f"{rank_emoji} **{username}** - `{spirit_points:,}` SP\n"
+            energy_text += "**{}. {}**\n`{:,} SP` <:daoCoins:1393842620324642826>\n".format(
+                i + 1, username, spirit_points)
 
         if not energy_text:
-            energy_text = "*No one has collected Spirit Points yet. Start your spiritual journey!*"
+            energy_text = "```The cosmos awaits its first blessed cultivator...```"
 
-        embed.add_field(name="⚡ **TOP SPIRIT COLLECTORS**",
+        embed.add_field(name="⚡ **BLESSED ENERGY MASTERS**",
                         value=energy_text,
                         inline=False)
 
-        embed.add_field(name="🌟 **Total Spirit Energy**",
-                        value=f"`{total_sp:,} SP`",
+        embed.add_field(name="🌟 **TOTAL COSMIC BLESSING**",
+                        value="`{:,} SP` <:daoCoins:1393842620324642826>".format(total_sp),
                         inline=True)
 
-        embed.add_field(name="🔮 **Highest Individual**",
-                        value=f"`{highest_sp:,} SP`",
+        embed.add_field(name="👑 **SUPREME ENERGY HOLDER**",
+                        value="`{:,} SP` <:daoCoins:1393842620324642826>".format(highest_sp),
                         inline=True)
 
         embed.add_field(
-            name="💫 **Spiritual Wisdom**",
-            value="*Collect Spirit Points through daily practice, gambling victories, and cosmic adventures!*",
+            name="🔮 **ORACLE'S BLESSING**",
+            value="```Fortune smiles upon those who cultivate their cosmic energy with dedication!```",
             inline=False)
 
         embed.set_footer(
-            text="✨ Use !daily, !coinflip, and other commands to earn Spirit Points! ✨"
+            text=
+            "✨ The universe blesses the dedicated • May your energy grow eternal! ✨"
         )
         await ctx.send(embed=embed)
 
     @commands.command(name='unlucky')
     @commands.cooldown(1, 10, commands.BucketType.guild)
     async def unlucky_players(self, ctx: commands.Context) -> None:
-        """💸 Monthly gambling losses leaderboard! 💸"""
+        """💸 The cosmic void claims its tributes! 💸"""
         current_month = datetime.now(timezone.utc).strftime("%Y-%m")
         monthly_stats = await self.db.get_monthly_gambling_stats(
             current_month, 'losses', 10)
 
         embed = discord.Embed(
-            title="💸🎰 **MONTHLY GAMBLING LOSSES** 🎰💸",
-            description=f"**Biggest gambling losses in {current_month}**\n*Remember: Gambling should be fun, not destructive!*",
-            color=0xFF4444)
+            title="💀🌌 **COSMIC VOID'S MONTHLY TRIBUTES** 🌌💀",
+            description="```The darkness has consumed the most spirit energy this month...```",
+            color=0xFF4500)
 
         void_text = ""
 
         for i, stats in enumerate(monthly_stats[:10]):
             user = self.bot.get_user(int(stats['user_id']))
-            username = user.display_name if user else "Unknown Cultivator"
+            username = user.display_name if user else "Fallen Cultivator"
             losses = int(stats.get('losses', 0))
 
-            # Add rank emojis
-            if i == 0:
-                rank_emoji = "💀"
-            elif i == 1:
-                rank_emoji = "☠️"
-            elif i == 2:
-                rank_emoji = "⚰️"
-            else:
-                rank_emoji = f"{i + 1}."
-
-            void_text += f"{rank_emoji} **{username}**\n`-{losses:,}` SP Lost\n\n"
+            void_text += "**{}. {}**\n`{:,} SP` <:daoCoins:1393842620324642826>\n".format(
+                i + 1, username, losses)
 
         if not void_text:
-            void_text = "*No gambling losses recorded this month.*\n*Either everyone's been lucky or no one's been gambling!*"
+            void_text = "```The void hungers... no tributes this month```"
 
-        embed.add_field(name="📉 **BIGGEST LOSSES THIS MONTH**",
+        embed.add_field(name="💀 **VOID'S HARVEST**",
                         value=void_text,
                         inline=False)
 
         embed.add_field(
-            name="🎯 **Gambling Tips**",
-            value="• Set limits before you start\n• Never gamble more than you can afford\n• Take breaks between sessions\n• Remember: The house always has an edge!",
-            inline=False)
-
-        embed.add_field(
-            name="💡 **Recovery Commands**",
-            value="`!daily` - Get daily Spirit Points\n`!work` - Earn through activities\n`!balance` - Check your current SP",
+            name="🌑 **DARK WISDOM**",
+            value="```The cosmos remembers every lost wager... rise from the ashes!```",
             inline=False)
 
         embed.set_footer(
-            text=f"📊 Statistics for {current_month} • Gamble responsibly! 🎰"
+            text="💀 The void's appetite is eternal • Gamble with wisdom! 💀"
         )
         await ctx.send(embed=embed)
 

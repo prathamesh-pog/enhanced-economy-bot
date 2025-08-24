@@ -159,7 +159,7 @@ class EconomyCog(commands.Cog):
                 "```The universe has granted you its divine blessing!```",
                 color=0x4169E1)
 
-        embed.add_field(name="💎 **ENERGY RECEIVED**",
+        embed.add_field(name="<:daoCoins:1393842620324642826> **ENERGY RECEIVED**",
                         value="```{:,} Spirit Points```".format(total_reward),
                         inline=True)
 
@@ -225,7 +225,7 @@ class EconomyCog(commands.Cog):
                 return
 
         embed = discord.Embed(
-            title="💎✨ **{}'S COSMIC TREASURY** ✨💎".format(
+            title="<:daoCoins:1393842620324642826>✨ **{}'S COSMIC TREASURY** ✨<:daoCoins:1393842620324642826>".format(
                 target.display_name.upper()),
             description=
             "```Behold the accumulated wealth of a cosmic cultivator!```",
@@ -321,7 +321,7 @@ class EconomyCog(commands.Cog):
             tier_desc = "Your ascension to greatness begins!"
 
         embed = discord.Embed(
-            title="💎🌟 **{}'S CRYSTALLIZED POWER VAULT** 🌟💎".format(
+            title="<:daoCoins:1393842620324642826>🌟 **{}'S CRYSTALLIZED POWER VAULT** 🌟<:daoCoins:1393842620324642826>".format(
                 user_target.display_name.upper()),
             description="```Witness the accumulated crystallized power!```",
             color=tier_color)
@@ -363,7 +363,7 @@ class EconomyCog(commands.Cog):
 
         embed.set_thumbnail(url=user_target.display_avatar.url)
         embed.set_footer(
-            text="💎 Crystallized power eternal • Your wealth shapes reality! 💎"
+            text="<:daoCoins:1393842620324642826> Crystallized power eternal • Your wealth shapes reality! <:daoCoins:1393842620324642826>"
         )
         await ctx.send(embed=embed)
 

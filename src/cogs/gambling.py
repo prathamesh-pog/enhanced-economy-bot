@@ -321,7 +321,7 @@ class GamblingCog(commands.Cog):
         if total_games > 10:
             if net_result > 5000:
                 risk_level = "🌟 **COSMIC CHAMPION**"
-                risk_desc = "✨ The universe itself bows to your gambling prowess! ✨"
+                risk_desc = "✨ The galaxies sing tales of your wealth!"
                 risk_color = "🟢"
             elif net_result > 0:
                 risk_level = "⚖️ **BALANCED WARRIOR**"
