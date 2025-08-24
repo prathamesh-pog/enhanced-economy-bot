@@ -578,7 +578,7 @@ class EconomyCog(commands.Cog):
         )
         await ctx.send(embed=embed)
 
-    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+    async def cog_command_error(self, ctx: commands.Context, error: Exception):
         """Handle cooldown errors for economy commands."""
         if isinstance(error, commands.CommandOnCooldown):
             # Format time remaining

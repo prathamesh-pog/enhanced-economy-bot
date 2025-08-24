@@ -34,7 +34,7 @@ class ShopCog(commands.Cog):
             }
         }
 
-    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+    async def cog_command_error(self, ctx: commands.Context, error: Exception):
         """Handle cooldown errors for shop commands."""
         if isinstance(error, commands.CommandOnCooldown):
             # Format time remaining

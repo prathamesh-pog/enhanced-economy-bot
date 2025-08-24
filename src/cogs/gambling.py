@@ -15,7 +15,7 @@ class GamblingCog(commands.Cog):
         self.bot = bot
         self.db = bot.db
 
-    async def cog_command_error(self, ctx: commands.Context, error: commands.CommandError):
+    async def cog_command_error(self, ctx: commands.Context, error: Exception):
         """Handle cooldown errors for gambling commands."""
         if isinstance(error, commands.CommandOnCooldown):
             # Format time remaining
