@@ -137,8 +137,11 @@ class DatabaseManager:
                 self.logger.warning(f"Database attempt {attempt + 1} failed for user {user_id}: {e}")
                 if attempt == retry_count - 1:
                     self.logger.error(f"Failed to get user {user_id} after {retry_count} attempts")
-                    raise
+                    # Return a default user in case of final failure
+                    return User(id=user_id, balance=0, spirit_points=0, daily_streak=0, last_daily=None)
                 await asyncio.sleep(0.5 * (attempt + 1))  # Exponential backoff
+
+        return User(id=user_id, balance=0, spirit_points=0, daily_streak=0, last_daily=None)
 
     async def create_user(self, user_id: int, guild_id: int) -> User:
         """Create a new user."""
