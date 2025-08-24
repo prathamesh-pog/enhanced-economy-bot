@@ -106,10 +106,10 @@ class GamblingCog(commands.Cog):
                                   description="``````",
                                   color=0xFF4500)
             embed.add_field(name="⚡ **Required**",
-                            value="`{:,} SP`".format(bet),
+                            value="`{:,} SP` 🪙".format(bet),
                             inline=True)
             embed.add_field(name="💫 **Available**",
-                            value="`{:,} SP`".format(balance),
+                            value="`{:,} SP` 🪙".format(balance),
                             inline=True)
             embed.add_field(name="🎯 **Solution**",
                             value="Gather more spirit energy first!",
@@ -154,9 +154,9 @@ class GamblingCog(commands.Cog):
                 color=0x00D4AA)
 
             embed.add_field(name="🏆 **VICTORY SPOILS**",
-                            value="`+{:,} SP`".format(bet),
+                            value="`+{:,} SP` 🪙".format(bet),
                             inline=True)
-            embed.add_field(name="💎 **NEW COSMIC BALANCE**",
+            embed.add_field(name="🪙 **NEW COSMIC BALANCE**",
                             value="`{:,} SP`".format(new_balance),
                             inline=True)
 
@@ -174,10 +174,10 @@ class GamblingCog(commands.Cog):
                 color=0xE74C3C)
 
             embed.add_field(name="💸 **VOID TRIBUTE**",
-                            value="`-{:,} SP`".format(bet),
+                            value="`-{:,} SP` 🪙".format(bet),
                             inline=True)
             embed.add_field(name="💔 **REMAINING ESSENCE**",
-                            value="`{:,} SP`".format(new_balance),
+                            value="`{:,} SP` 🪙".format(new_balance),
                             inline=True)
             embed.add_field(name="🔄 **REDEMPTION PATH**",
                             value="`Try again, fortune awaits!`",
@@ -301,17 +301,17 @@ class GamblingCog(commands.Cog):
                         value="`{:.1f}%`".format(win_rate),
                         inline=True)
         embed.add_field(name="💰 **AVERAGE WAGER**",
-                        value="`{:,.0f} SP`".format(avg_bet),
+                        value="`{:,.0f} SP` 🪙".format(avg_bet),
                         inline=True)
 
         embed.add_field(name="📈 **TOTAL VICTORIES**",
-                        value="`{:,} SP`".format(total_wins),
+                        value="`{:,} SP` 🪙".format(total_wins),
                         inline=True)
         embed.add_field(name="📉 **VOID TRIBUTES**",
-                        value="`{:,} SP`".format(total_losses),
+                        value="`{:,} SP` 🪙".format(total_losses),
                         inline=True)
         embed.add_field(name="⚖️ **COSMIC BALANCE**",
-                        value="`{} {:,} SP {}` **{}**".format(
+                        value="`{} {:,} SP` 🪙 {} **{}**".format(
                             '💰' if net_result >= 0 else '💸', net_result,
                             '🌟' if net_result >= 0 else '🌑',
                             'PROFIT' if net_result >= 0 else 'DEFICIT'),

@@ -119,49 +119,29 @@ class LeaderboardCog(commands.Cog):
             current_month, 'losses', 10)
 
         embed = discord.Embed(
-            title="💸🌑 **VOID TRIBUTE COLLECTORS** 🌑💸",
-            description=
-            "```The darkness hungers and these souls have fed it well...```",
-            color=0x8B0000)
+            title="Sect's Leaderboard",
+            description="The monthly bad luck list",
+            color=0x00FF00)
 
-        tribute_text = ""
-        total_lost = 0
-        highest_loss = 0
+        void_text = ""
 
-        for i, user_data in enumerate(monthly_stats[:10]):
-            user = self.bot.get_user(int(user_data['user_id']))
-            username = user.display_name if user else "Lost Soul"
-            losses = int(user_data.get('losses', 0))
-            total_lost += losses
+        for i, stats in enumerate(monthly_stats[:10]):
+            user = self.bot.get_user(int(stats['user_id']))
+            username = user.display_name if user else "Unknown Cultivator"
+            losses = int(stats.get('losses', 0))
 
-            if i == 0:
-                highest_loss = losses
+            void_text += "**{}**\n{} 🪙\n\n".format(
+                username, losses)
 
-            tribute_text += "**{}. {}** - `{:,}` SP lost\n".format(
-                i + 1, username, losses)
+        if not void_text:
+            void_text = "No gambling losses this month."
 
-        if not tribute_text:
-            tribute_text = "``````"
-
-        embed.add_field(name="💸 **THE VOID'S CHOSEN VESSELS**",
-                        value=tribute_text,
+        embed.add_field(name="",
+                        value=void_text,
                         inline=False)
 
-        embed.add_field(name="🌑 **TOTAL VOID TRIBUTE**",
-                        value="`{:,} SP`".format(total_lost),
-                        inline=True)
-
-        embed.add_field(name="💀 **SUPREME SACRIFICE**",
-                        value="`{:,} SP`".format(highest_loss),
-                        inline=True)
-
-        embed.add_field(name="⚖️ **COSMIC BALANCE**",
-                        value="`The void consumes all`",
-                        inline=True)
-
         embed.set_footer(
-            text=
-            "💸 Every loss fuels the cosmic darkness • The void remembers all! 💸"
+            text=f"shanghue | Today at {datetime.now().strftime('%I:%M %p')}"
         )
         await ctx.send(embed=embed)
 

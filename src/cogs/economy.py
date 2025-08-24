@@ -236,12 +236,12 @@ class EconomyCog(commands.Cog):
         spirit_points = getattr(user, 'spirit_points', 0) or 0
         total_wealth = balance + spirit_points
 
-        embed.add_field(name="💎 **SPIRIT STONES**",
-                        value="```{:,} SS```".format(balance),
+        embed.add_field(name="🪙 **SPIRIT STONES**",
+                        value="`{:,} SS`".format(balance),
                         inline=True)
 
-        embed.add_field(name="⚡ **SPIRIT POINTS**",
-                        value="```{:,} SP```".format(spirit_points),
+        embed.add_field(name="🪙 **SPIRIT POINTS**",
+                        value="`{:,} SP`".format(spirit_points),
                         inline=True)
 
         embed.add_field(name="🌟 **TOTAL COSMIC WEALTH**",
@@ -326,12 +326,12 @@ class EconomyCog(commands.Cog):
             description="```Witness the accumulated crystallized power!```",
             color=tier_color)
 
-        embed.add_field(name="💎 **CRYSTALLIZED WEALTH**",
-                        value="```{:,} Spirit Stones```".format(balance),
+        embed.add_field(name="🪙 **CRYSTALLIZED WEALTH**",
+                        value="`{:,} Spirit Stones`".format(balance),
                         inline=True)
 
         embed.add_field(name="🏅 **COSMIC HIERARCHY**",
-                        value="```{} {}```".format(tier_emoji, tier),
+                        value="`{} {}`".format(tier_emoji, tier),
                         inline=True)
 
         # Epic progress tracking
@@ -353,12 +353,12 @@ class EconomyCog(commands.Cog):
         progress_bar = '█' * filled_blocks + '░' * (bar_length - filled_blocks)
 
         embed.add_field(name="📊 **ASCENSION PROGRESS**",
-                        value="```{} {:.1f}%\n{}```".format(
+                        value="`{} {:.1f}%\n{} `".format(
                             progress_bar, progress_percent, progress_desc),
                         inline=False)
 
         embed.add_field(name="🔮 **COSMIC RECOGNITION**",
-                        value="```{}```".format(tier_desc),
+                        value="`{}`".format(tier_desc),
                         inline=False)
 
         embed.set_thumbnail(url=user_target.display_avatar.url)
@@ -417,11 +417,11 @@ class EconomyCog(commands.Cog):
             color=tier_color)
 
         embed.add_field(name="⚡ **RAW COSMIC ENERGY**",
-                        value="```{:,} Spirit Points```".format(sp),
+                        value="`{:,} Spirit Points`".format(sp),
                         inline=True)
 
         embed.add_field(name="🔋 **ENERGY CLASSIFICATION**",
-                        value="```{} {}```".format(tier_emoji, tier),
+                        value="`{} {}`".format(tier_emoji, tier),
                         inline=True)
 
         # Epic flow rate tracking
@@ -442,12 +442,12 @@ class EconomyCog(commands.Cog):
         energy_bar = '⚡' * filled_blocks + '░' * (bar_length - filled_blocks)
 
         embed.add_field(name="🌊 **ENERGY FLOW INTENSITY**",
-                        value="```{} {:.1f}%\n{}```".format(
+                        value="`{} {:.1f}%\n{} `".format(
                             energy_bar, flow_percent, flow_desc),
                         inline=False)
 
         embed.add_field(name="🔮 **COSMIC POWER ASSESSMENT**",
-                        value="```{}```".format(tier_desc),
+                        value="`{}`".format(tier_desc),
                         inline=False)
 
         embed.set_thumbnail(url=user_target.display_avatar.url)
@@ -547,7 +547,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="⚗️ **TRANSMUTATION FORMULA**",
-            value="```{:,} Spirit Points → {:,} Spirit Stones```".format(
+            value="`{:,} Spirit Points → {:,} Spirit Stones`".format(
                 exchange_amount, exchange_amount),
             inline=False)
 
@@ -569,8 +569,7 @@ class EconomyCog(commands.Cog):
 
         embed.add_field(
             name="🔮 **COSMIC WISDOM**",
-            value=
-            "```Your raw energy has been crystallized into eternal stones!```",
+            value="`Your raw energy has been crystallized into eternal stones!`",
             inline=False)
 
         embed.set_footer(
