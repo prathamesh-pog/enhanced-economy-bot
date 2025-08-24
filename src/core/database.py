@@ -158,12 +158,11 @@ class DatabaseManager:
         except Exception as e:
             self.logger.error(f"❌ Error creating user {user_id}: {e}")
             # Return a default user if creation fails
-            user = User(id=user_id,
+            return User(id=user_id,
                         balance=1000,
                         spirit_points=100,
                         daily_streak=0,
                         last_daily=None)
-            return user
 
     async def update_user(self, user: User) -> None:
         """Update user in database."""
