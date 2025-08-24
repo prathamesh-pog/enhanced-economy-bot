@@ -276,26 +276,80 @@ class ShopCog(commands.Cog):
             await ctx.send("❌ This command can only be used in a server.")
             return
 
+        # Check bot's role hierarchy vs target's role
+        if ctx.guild.me.top_role <= member.top_role:
+            embed = discord.Embed(
+                title="⚡🚫 **INSUFFICIENT BOT AUTHORITY** 🚫⚡",
+                description="```The bot's cosmic power is insufficient to change this user's name!```",
+                color=0xFF0000)
+
+            embed.add_field(
+                name="👑 **ROLE HIERARCHY ANALYSIS**",
+                value=f"```Bot's Highest Role: {ctx.guild.me.top_role.name}\nTarget's Highest Role: {member.top_role.name}\nBot Authority Level: INSUFFICIENT```",
+                inline=False)
+
+            embed.add_field(
+                name="🔮 **COSMIC SOLUTION**",
+                value="```• Choose targets with lower roles\n• Ask admins to move bot role higher\n• Target users without elevated permissions```",
+                inline=False)
+
+            embed.add_field(
+                name="⚠️ **COSMIC WISDOM**",
+                value="```Discord's role hierarchy prevents bots from modifying users with equal or higher roles for security purposes.```",
+                inline=False)
+
+            embed.set_footer(
+                text="💀 The cosmic hierarchy blocks your magic • Choose weaker targets! 💀")
+            await ctx.send(embed=embed)
+            return
+
+        # Check if target has nickname lock
+        is_locked = await self.bot.db.is_nickname_locked(member.id)
+        if is_locked:
+            embed = discord.Embed(
+                title="🔒⚰️ **COSMIC PROTECTION BARRIER** ⚰️🔒",
+                description=
+                "```The target's nickname is protected by cosmic lock magic!```",
+                color=0xFF0000)
+
+            embed.add_field(
+                name="🛡️ **PROTECTION STATUS**",
+                value="```🔒 Target has active nickname lock\n⚡ Immune to name change magic```",
+                inline=True)
+
+            embed.add_field(
+                name="🔮 **COSMIC WISDOM**",
+                value=
+                "```• Target purchased nickname protection\n• Lock magic prevents all changes\n• Choose unprotected targets```",
+                inline=False)
+
+            embed.set_footer(
+                text=
+                "💀 The cosmic locks resist your magic • Find unprotected souls! 💀"
+            )
+            await ctx.send(embed=embed)
+            return
+
         # Check if user has purchased a name change card
         user_data = await self.bot.db.get_user(ctx.author.id)
         has_name_change_card = await self.bot.db.has_name_change_card(ctx.author.id)
-        
+
         if not has_name_change_card:
             embed = discord.Embed(
                 title="🚫🃏 **NO NAME CHANGE CARD DETECTED** 🃏🚫",
                 description="```You need to purchase a name change card first!```",
                 color=0xFF6347)
-            
+
             embed.add_field(
                 name="🛒 **ACQUIRE NAME MAGIC**",
                 value="```Use !shop to purchase name change card\nCost: 10,000 SS for reality-bending power```",
                 inline=False)
-                
+
             embed.add_field(
                 name="🔮 **CARD BENEFITS**",
                 value="```• Change anyone's nickname with !usename\n• Reality-bending name magic\n• 2-day transformation duration```",
                 inline=False)
-                
+
             embed.set_footer(text="🃏 Name magic requires cosmic investment • Visit the shop! 🃏")
             await ctx.send(embed=embed)
             return
@@ -432,17 +486,17 @@ class ShopCog(commands.Cog):
                 title="🚫🔒 **NO NICKNAME PROTECTION ACTIVE** 🔒🚫",
                 description="```You need to purchase nickname protection first!```",
                 color=0xFF6347)
-            
+
             embed.add_field(
                 name="🛒 **ACQUIRE PROTECTION**",
                 value="```Use !shop to purchase nickname lock\nCost: 5,000 SS for 1-week protection```",
                 inline=False)
-                
+
             embed.add_field(
                 name="🔮 **PROTECTION BENEFITS**",
                 value="```• Lock your own nickname with !lockname\n• Prevent others from changing it\n• 1-week cosmic protection```",
                 inline=False)
-                
+
             embed.set_footer(text="🛡️ Cosmic protection requires investment • Visit the shop! 🛡️")
             await ctx.send(embed=embed)
             return
@@ -593,7 +647,7 @@ class ShopCog(commands.Cog):
         except ValueError as e:
             return False, f"Role configuration error: {str(e)}"
         except Exception as e:
-            return False, "The cosmic hierarchy rejects your ascension: {}".format(
+            return False, "The cosmic forces reject your ascension: {}".format(
                 e)
 
     async def _handle_hmw_role_purchase(self, ctx,
