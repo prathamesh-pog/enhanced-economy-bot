@@ -3,7 +3,7 @@
 import logging
 from typing import Optional, AsyncGenerator, List, Dict, Any, Tuple
 from contextlib import asynccontextmanager  # FIXED: Correct import
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
 from sqlalchemy import select, text
@@ -158,11 +158,12 @@ class DatabaseManager:
         except Exception as e:
             self.logger.error(f"❌ Error creating user {user_id}: {e}")
             # Return a default user if creation fails
-            return User(id=user_id,
+            user = User(id=user_id,
                         balance=1000,
                         spirit_points=100,
                         daily_streak=0,
                         last_daily=None)
+            return user
 
     async def update_user(self, user: User) -> None:
         """Update user in database."""
