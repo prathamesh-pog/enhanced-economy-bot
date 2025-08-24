@@ -331,7 +331,6 @@ class ShopCog(commands.Cog):
             return
 
         # Check if user has purchased a name change card
-        user_data = await self.bot.db.get_user(ctx.author.id)
         has_name_change_card = await self.bot.db.has_name_change_card(ctx.author.id)
 
         if not has_name_change_card:
